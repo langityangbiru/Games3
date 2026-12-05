@@ -1,0 +1,19 @@
+{
+  "name": "Alunan Terakhir",
+  "short_name": "Alunan Terakhir",
+  "description": "Game 2D Rhythm Brawler bergaya Retro-Modern Vinyl & Neo-Noir.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#111013",
+  "theme_color": "#111013",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%23111013'/%3E%3Ccircle cx='256' cy='256' r='190' fill='none' stroke='%23d4af37' stroke-width='10' stroke-opacity='0.65'/%3E%3Ccircle cx='256' cy='256' r='135' fill='none' stroke='%23d4af37' stroke-width='4' stroke-opacity='0.35'/%3E%3Cpath d='M170 305 L245 215 L350 185 L285 260 L375 305 L250 285 Z' fill='%23e63946'/%3E%3Ccircle cx='256' cy='256' r='22' fill='%23f1faee'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

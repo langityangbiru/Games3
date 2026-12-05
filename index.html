@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#111013">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Alunan Terakhir</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div id="app-shell">
+    <main id="game-stage" aria-label="Arena Alunan Terakhir">
+      <canvas id="game-canvas"></canvas>
+
+      <!-- Minimalist Gameplay HUD -->
+      <header id="hud" class="hud" aria-hidden="false">
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+
+        <div class="hud-top-row">
+          <div id="target-banner" class="target-banner is-hidden">
+            <div class="target-meta">
+              <span class="target-label">REKOR TEMAN</span>
+              <span id="target-value" class="target-value">0 / 0</span>
+            </div>
+            <div class="target-track">
+              <div id="target-fill" class="target-fill"></div>
+            </div>
+          </div>
+
+          <div class="hud-controls">
+            <button id="btn-mute" class="icon-btn" type="button" aria-label="Bisu atau Nyalakan Suara" title="Suara">
+              <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+              <svg id="icon-sound-off" class="is-hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+              </svg>
+            </button>
+
+            <button id="btn-fullscreen" class="icon-btn" type="button" aria-label="Layar Penuh" title="Layar Penuh">
+              <svg id="icon-fs-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+              <svg id="icon-fs-exit" class="is-hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="4 14 10 14 10 20"></polyline>
+                <polyline points="20 10 14 10 14 4"></polyline>
+                <line x1="14" y1="10" x2="21" y2="3"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Title Screen Overlay -->
+      <section id="screen-title" class="overlay screen-title is-active">
+        <div class="title-top">
+          <div id="title-challenge-pill" class="challenge-pill is-hidden">
+            <span>REKOR TEMAN</span>
+            <strong id="title-target-score">0</strong>
+          </div>
+          <p class="edition-tag">EDISI VINYL NOIR // 2D RHYTHM BRAWLER</p>
+        </div>
+
+        <div class="title-hero">
+          <div class="vinyl-emblem" aria-hidden="true">
+            <span class="vinyl-ring"></span>
+            <span class="vinyl-core"></span>
+          </div>
+          <h1 class="game-title">ALUNAN<br>TERAKHIR</h1>
+          <p class="title-hint">KETUK KIRI ATAU KANAN IKUTI KETUKAN</p>
+        </div>
+
+        <div class="title-audio-panel" data-stop-start="true">
+          <div class="track-status-row">
+            <span id="track-name" class="track-name">SYNTH DISKO NOIR</span>
+            <span id="bpm-readout" class="bpm-badge">120 BPM</span>
+          </div>
+
+          <div class="audio-actions-row">
+            <label for="audio-upload" class="btn-editorial">
+              PILIH LAGU DARI PERANGKAT
+            </label>
+            <input id="audio-upload" type="file" accept="audio/*" class="sr-only">
+          </div>
+
+          <div class="tempo-actions-row">
+            <button id="btn-tap-tempo" class="btn-subtle" type="button">
+              TAP TEMPO
+            </button>
+            <button id="btn-auto-bpm" class="btn-subtle is-armed" type="button" aria-pressed="true">
+              AUTO BPM: AKTIF
+            </button>
+            <button id="btn-cycle-track" class="btn-subtle" type="button">
+              GANTI TRACK
+            </button>
+          </div>
+        </div>
+
+        <div class="title-bottom">
+          <div class="start-prompt">KETUK UNTUK MULAI</div>
+          <p id="creator-watermark" class="creator-watermark">MADE BY LANGZZZ</p>
+        </div>
+      </section>
+
+      <!-- End Screen Overlay (Game Over & Victory) -->
+      <section id="screen-end" class="overlay screen-end">
+        <div class="end-header">
+          <p id="end-kicker" class="end-kicker">IRAMA TERPUTUS</p>
+          <h2 id="end-title" class="end-title">TERJATUH</h2>
+        </div>
+
+        <div class="end-rank-block">
+          <span class="rank-caption">PERINGKAT</span>
+          <div id="end-rank" class="end-rank">A</div>
+        </div>
+
+        <div class="end-stats-grid">
+          <div class="stat-card">
+            <span class="stat-label">SKOR AKHIR</span>
+            <strong id="end-score" class="stat-value">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">KOMBO TERTINGGI</span>
+            <strong id="end-combo" class="stat-value">0</strong>
+          </div>
+        </div>
+
+        <p id="end-target-status" class="end-target-status is-hidden"></p>
+
+        <div class="end-actions">
+          <button id="btn-retry" class="btn-primary" type="button">COBA LAGI</button>
+          <button id="btn-share" class="btn-secondary" type="button">TANTANG TEMAN</button>
+          <button id="btn-back-title" class="btn-ghost" type="button">LAYAR UTAMA</button>
+        </div>
+      </section>
+
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+
+  <script src="./audio.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>
