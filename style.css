@@ -432,6 +432,42 @@ body {
   color: var(--ivory);
 }
 
+.btn-stage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  font-family: var(--font-ui);
+  background: rgba(212, 175, 55, 0.07);
+  border: 1px solid rgba(212, 175, 55, 0.34);
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+}
+
+.btn-stage:hover {
+  border-color: var(--gold);
+  background: rgba(212, 175, 55, 0.14);
+}
+
+.btn-stage:active {
+  transform: scale(0.985);
+}
+
+.stage-btn-label {
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: var(--ivory-dim);
+}
+
+.stage-btn-value {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+}
+
 .title-bottom {
   display: flex;
   flex-direction: column;

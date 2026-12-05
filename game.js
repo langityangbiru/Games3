@@ -24,6 +24,8 @@
   const btnTapTempo = document.getElementById('btn-tap-tempo');
   const btnAutoBpm = document.getElementById('btn-auto-bpm');
   const btnCycleTrack = document.getElementById('btn-cycle-track');
+  const btnCycleStage = document.getElementById('btn-cycle-stage');
+  const stageNameReadout = document.getElementById('stage-name-readout');
 
   const btnMute = document.getElementById('btn-mute');
   const iconSoundOn = document.getElementById('icon-sound-on');
@@ -52,6 +54,71 @@
     crimson: '#e63946',
     amber: '#f4a261'
   };
+
+  // Pilihan Latar Arena Berwarna
+  const STAGE_THEMES = [
+    {
+      id: 'vinyl',
+      name: 'KLUB VINIL NOIR',
+      skyTop: '#100e14',
+      skyBottom: '#221722',
+      floorTop: '#1a151d',
+      floorBottom: '#0c0a0e',
+      gridRgb: '212, 175, 55',
+      accentA: '#d4af37',
+      accentB: '#e63946'
+    },
+    {
+      id: 'rooftop',
+      name: 'ROOFTOP SENJA',
+      skyTop: '#16132b',
+      skyMid: '#582442',
+      skyBottom: '#d96b43',
+      floorTop: '#241b29',
+      floorBottom: '#110d16',
+      gridRgb: '244, 162, 97',
+      accentA: '#f4a261',
+      accentB: '#e76f51'
+    },
+    {
+      id: 'arcade',
+      name: 'LORONG RETRO DISKO',
+      skyTop: '#0d1a22',
+      skyBottom: '#1b3842',
+      floorTop: '#1e1624',
+      floorBottom: '#0d0c12',
+      gridRgb: '233, 196, 106',
+      accentA: '#2a9d8f',
+      accentB: '#e76f51'
+    },
+    {
+      id: 'jazz',
+      name: 'PANGGUNG JAZZ EMAS',
+      skyTop: '#1a0912',
+      skyBottom: '#421420',
+      floorTop: '#281318',
+      floorBottom: '#11080b',
+      gridRgb: '212, 175, 55',
+      accentA: '#d4af37',
+      accentB: '#c1121f'
+    },
+    {
+      id: 'station',
+      name: 'STASIUN MALAM',
+      skyTop: '#0b131b',
+      skyBottom: '#1a2f3d',
+      floorTop: '#131b22',
+      floorBottom: '#090d11',
+      gridRgb: '244, 162, 97',
+      accentA: '#e9c46a',
+      accentB: '#4895ef'
+    }
+  ];
+
+  const STAGE_STORAGE_KEY = 'alunan_terakhir_stage';
+  let stageSelectIndex = 0; // 0..4 = fixed theme, 5 = random per round
+  let activeStage = STAGE_THEMES[0];
+  let ambientMotes = [];
 
   // URL Challenge Target (?target=SKOR)
   const urlParams = new URLSearchParams(window.location.search);
@@ -200,6 +267,87 @@
     }
   }
 
+  function initStageSystem() {
+    try {
+      const saved = localStorage.getItem(STAGE_STORAGE_KEY);
+      const parsed = saved !== null ? parseInt(saved, 10) : 0;
+      if (Number.isFinite(parsed) && parsed >= 0 && parsed <= STAGE_THEMES.length) {
+        stageSelectIndex = parsed;
+      }
+    } catch (_) {}
+    applyStageSelection();
+    initAmbientMotes();
+  }
+
+  function applyStageSelection() {
+    if (stageSelectIndex >= STAGE_THEMES.length) {
+      stageNameReadout.textContent = 'ACAK TIAP RONDE';
+      activeStage = STAGE_THEMES[Math.floor(Math.random() * STAGE_THEMES.length)];
+    } else {
+      activeStage = STAGE_THEMES[stageSelectIndex];
+      stageNameReadout.textContent = activeStage.name;
+    }
+  }
+
+  function cycleStage() {
+    stageSelectIndex = (stageSelectIndex + 1) % (STAGE_THEMES.length + 1);
+    try {
+      localStorage.setItem(STAGE_STORAGE_KEY, String(stageSelectIndex));
+    } catch (_) {}
+    applyStageSelection();
+    initAmbientMotes();
+    showToast(
+      stageSelectIndex >= STAGE_THEMES.length
+        ? 'LATAR: ACAK TIAP RONDE'
+        : `LATAR: ${activeStage.name}`
+    );
+  }
+
+  function initAmbientMotes() {
+    ambientMotes = [];
+    const count = activeStage.id === 'station' ? 28 : 22;
+    for (let i = 0; i < count; i++) {
+      ambientMotes.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        size: 1.4 + Math.random() * 2.8,
+        speed: 14 + Math.random() * 34,
+        phase: Math.random() * Math.PI * 2,
+        tone: Math.random()
+      });
+    }
+  }
+
+  function updateAmbientMotes(dt) {
+    const isRain = activeStage.id === 'station';
+    const isRise = activeStage.id === 'rooftop' || activeStage.id === 'jazz';
+    for (const m of ambientMotes) {
+      m.phase += dt * 1.8;
+      if (isRain) {
+        m.x -= (75 + bassEnergy * 30) * dt;
+        m.y += (320 + m.speed * 4) * dt;
+        if (m.y > H * 0.62 || m.x < -10) {
+          m.x = Math.random() * (W + 80);
+          m.y = -12;
+        }
+      } else if (isRise) {
+        m.y -= (m.speed * 0.75 + bassEnergy * 18) * dt;
+        m.x += Math.sin(m.phase) * 14 * dt;
+        if (m.y < -10) {
+          m.y = H * 0.72;
+          m.x = Math.random() * W;
+        }
+      } else {
+        m.y += Math.sin(m.phase) * 10 * dt;
+        m.x += (m.speed * 0.35 + bassEnergy * 16) * dt;
+        if (m.x > W + 10) {
+          m.x = -10;
+          m.y = Math.random() * H * 0.65;
+        }
+      }
+    }
+  }
+
   function initChallengeUI() {
     if (friendTarget > 0) {
       titleChallengePill.classList.remove('is-hidden');
@@ -265,6 +413,11 @@
     if (!hasTriedFullscreen) {
       hasTriedFullscreen = true;
       tryRequestFullscreen();
+    }
+
+    if (stageSelectIndex >= STAGE_THEMES.length) {
+      activeStage = STAGE_THEMES[Math.floor(Math.random() * STAGE_THEMES.length)];
+      initAmbientMotes();
     }
 
     score = 0;
@@ -406,6 +559,7 @@
       id: ++waveCounter,
       side, // -1 left, 1 right
       tier, // 'grunt' | 'brawler' | 'heavy'
+      variant: waveCounter % 4,
       hp: hpMap[tier],
       maxHp: hpMap[tier],
       targetBeat,
@@ -559,6 +713,9 @@
         rot: 0,
         vrot: dir * (7 + Math.random() * 5),
         tier: enemy.tier,
+        variant: enemy.variant,
+        hp: 0,
+        maxHp: enemy.maxHp,
         side: enemy.side,
         alpha: 1
       });
@@ -779,6 +936,7 @@
         : (performance.now() * 0.001) * ((audio.bpm / 60) * Math.PI * 2);
 
     updateScarf(dt, cx, fighterY, idleBeatAngle);
+    updateAmbientMotes(dt);
 
     if (gameState === STATE.PLAYING) {
       scheduleWaves(currentBeat, beatDur, audioData.duration);
@@ -840,70 +998,322 @@
 
   // ==================== RENDERING ====================
 
+  function drawAmbientMotes(horizonY) {
+    const id = activeStage.id;
+    ctx.save();
+    for (const m of ambientMotes) {
+      if (id === 'station') {
+        ctx.strokeStyle = `rgba(220, 238, 250, ${0.14 + m.tone * 0.16})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(m.x, m.y);
+        ctx.lineTo(m.x - 5, m.y + 15);
+        ctx.stroke();
+      } else if (id === 'jazz') {
+        ctx.fillStyle = m.tone > 0.4
+          ? `rgba(212, 175, 55, ${0.12 + bassEnergy * 0.18})`
+          : `rgba(230, 57, 70, ${0.1 + bassEnergy * 0.14})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.size * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (id === 'rooftop') {
+        ctx.fillStyle = `rgba(244, 162, 97, ${0.22 + m.tone * 0.3})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.size * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (id === 'arcade') {
+        ctx.fillStyle = m.tone > 0.5
+          ? `rgba(42, 157, 143, ${0.22 + bassEnergy * 0.2})`
+          : `rgba(233, 196, 106, ${0.2 + bassEnergy * 0.2})`;
+        ctx.fillRect(m.x, m.y, m.size * 1.4, m.size * 1.4);
+      } else {
+        ctx.fillStyle = `rgba(212, 175, 55, ${0.18 + m.tone * 0.22})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.size * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
   function drawStageBackground(cx, horizonY, fighterY) {
-    ctx.fillStyle = COLORS.bg;
-    ctx.fillRect(0, 0, W, H);
+    const stage = activeStage;
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+    skyGrad.addColorStop(0, stage.skyTop);
+    if (stage.skyMid) skyGrad.addColorStop(0.56, stage.skyMid);
+    skyGrad.addColorStop(1, stage.skyBottom);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, horizonY + 4);
 
-    // Sorotan lampu disko neo-noir dari atas
     const sway = Math.sin(currentBeat * Math.PI * 0.5) * 32;
-    const beamAlpha = 0.04 + bassEnergy * 0.075 + midEnergy * 0.03;
+    const beamAlpha = 0.05 + bassEnergy * 0.09 + midEnergy * 0.035;
 
-    const gradL = ctx.createLinearGradient(W * 0.15, 0, cx + sway, fighterY);
-    gradL.addColorStop(0, `rgba(212, 175, 55, ${beamAlpha})`);
-    gradL.addColorStop(1, 'rgba(212, 175, 55, 0)');
-    ctx.fillStyle = gradL;
-    ctx.beginPath();
-    ctx.moveTo(W * 0.08, 0);
-    ctx.lineTo(W * 0.28, 0);
-    ctx.lineTo(cx + 90 + sway, H);
-    ctx.lineTo(cx - 110 + sway, H);
-    ctx.closePath();
-    ctx.fill();
+    if (stage.id === 'vinyl') {
+      // Sorotan disko klasik emas & crimson
+      const gradL = ctx.createLinearGradient(W * 0.15, 0, cx + sway, fighterY);
+      gradL.addColorStop(0, `rgba(212, 175, 55, ${beamAlpha})`);
+      gradL.addColorStop(1, 'rgba(212, 175, 55, 0)');
+      ctx.fillStyle = gradL;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.08, 0);
+      ctx.lineTo(W * 0.28, 0);
+      ctx.lineTo(cx + 90 + sway, H);
+      ctx.lineTo(cx - 110 + sway, H);
+      ctx.closePath();
+      ctx.fill();
 
-    const gradR = ctx.createLinearGradient(W * 0.85, 0, cx - sway, fighterY);
-    gradR.addColorStop(0, `rgba(230, 57, 70, ${beamAlpha * 0.72})`);
-    gradR.addColorStop(1, 'rgba(230, 57, 70, 0)');
-    ctx.fillStyle = gradR;
-    ctx.beginPath();
-    ctx.moveTo(W * 0.72, 0);
-    ctx.lineTo(W * 0.92, 0);
-    ctx.lineTo(cx + 110 - sway, H);
-    ctx.lineTo(cx - 90 - sway, H);
-    ctx.closePath();
-    ctx.fill();
+      const gradR = ctx.createLinearGradient(W * 0.85, 0, cx - sway, fighterY);
+      gradR.addColorStop(0, `rgba(230, 57, 70, ${beamAlpha * 0.8})`);
+      gradR.addColorStop(1, 'rgba(230, 57, 70, 0)');
+      ctx.fillStyle = gradR;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.72, 0);
+      ctx.lineTo(W * 0.92, 0);
+      ctx.lineTo(cx + 110 - sway, H);
+      ctx.lineTo(cx - 90 - sway, H);
+      ctx.closePath();
+      ctx.fill();
 
-    // Piringan vinyl latar belakang yang berdenyut mengikuti bass
-    const vinylRadius = Math.min(W * 0.28, 118) + bassEnergy * 16 + beatPulse * 5;
-    const vinylY = horizonY - 46;
-    const halo = ctx.createRadialGradient(cx, vinylY, vinylRadius * 0.2, cx, vinylY, vinylRadius * 1.45);
-    halo.addColorStop(0, `rgba(212, 175, 55, ${0.12 + bassEnergy * 0.16})`);
-    halo.addColorStop(0.65, `rgba(230, 57, 70, ${0.04 + bassEnergy * 0.06})`);
-    halo.addColorStop(1, 'rgba(17, 16, 19, 0)');
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(cx, vinylY, vinylRadius * 1.45, 0, Math.PI * 2);
-    ctx.fill();
+      // Piringan vinyl berputar + equalizer cakrawala
+      const vinylRadius = Math.min(W * 0.28, 118) + bassEnergy * 15 + beatPulse * 5;
+      const vinylY = horizonY - 52;
+      const halo = ctx.createRadialGradient(cx, vinylY, vinylRadius * 0.2, cx, vinylY, vinylRadius * 1.5);
+      halo.addColorStop(0, `rgba(212, 175, 55, ${0.18 + bassEnergy * 0.18})`);
+      halo.addColorStop(0.65, `rgba(230, 57, 70, ${0.06 + bassEnergy * 0.08})`);
+      halo.addColorStop(1, 'rgba(17, 16, 19, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(cx, vinylY, vinylRadius * 1.5, 0, Math.PI * 2);
+      ctx.fill();
 
-    ctx.strokeStyle = `rgba(212, 175, 55, ${0.14 + bassEnergy * 0.24})`;
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.arc(cx, vinylY, vinylRadius, 0, Math.PI * 2);
-    ctx.stroke();
+      ctx.save();
+      ctx.translate(cx, vinylY);
+      ctx.rotate(currentBeat * 0.35);
+      ctx.fillStyle = 'rgba(14, 12, 18, 0.72)';
+      ctx.beginPath();
+      ctx.arc(0, 0, vinylRadius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(212, 175, 55, ${0.22 + bassEnergy * 0.28})`;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(241, 250, 238, ${0.09 + bassEnergy * 0.12})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, vinylRadius * 0.68, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = `rgba(230, 57, 70, ${0.35 + bassEnergy * 0.25})`;
+      ctx.beginPath();
+      ctx.arc(0, 0, vinylRadius * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
 
-    ctx.strokeStyle = `rgba(241, 250, 238, ${0.06 + bassEnergy * 0.1})`;
-    ctx.beginPath();
-    ctx.arc(cx, vinylY, vinylRadius * 0.68, 0, Math.PI * 2);
-    ctx.stroke();
+      // Bar equalizer lembut di cakrawala
+      const bars = 24;
+      const bw = W / bars;
+      for (let i = 0; i < bars; i++) {
+        const dist = Math.abs(i - bars * 0.5) / (bars * 0.5);
+        const h = (12 + bassEnergy * 44 + Math.sin(currentBeat * 3 + i * 0.7) * 8) * (1 - dist * 0.65);
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(212, 175, 55, 0.14)' : 'rgba(230, 57, 70, 0.12)';
+        ctx.fillRect(i * bw + 2, horizonY - h, bw - 4, h);
+      }
+    } else if (stage.id === 'rooftop') {
+      // Matahari senja besar + awan hangat + siluet gedung kota
+      const sunY = horizonY - 38;
+      const sunR = Math.min(W * 0.25, 102) + bassEnergy * 10;
+      const sunGrad = ctx.createRadialGradient(cx, sunY, 8, cx, sunY, sunR * 1.4);
+      sunGrad.addColorStop(0, 'rgba(255, 224, 130, 0.85)');
+      sunGrad.addColorStop(0.55, 'rgba(244, 162, 97, 0.45)');
+      sunGrad.addColorStop(1, 'rgba(231, 111, 81, 0)');
+      ctx.fillStyle = sunGrad;
+      ctx.beginPath();
+      ctx.arc(cx, sunY, sunR * 1.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(244, 162, 97, 0.52)';
+      ctx.beginPath();
+      ctx.arc(cx, sunY, sunR * 0.65, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Siluet gedung + jendela menyala
+      const buildings = [
+        { x: 0.0, w: 0.14, h: 120 },
+        { x: 0.13, w: 0.12, h: 165 },
+        { x: 0.24, w: 0.15, h: 96 },
+        { x: 0.38, w: 0.1, h: 135 },
+        { x: 0.53, w: 0.13, h: 148 },
+        { x: 0.65, w: 0.14, h: 105 },
+        { x: 0.78, w: 0.12, h: 175 },
+        { x: 0.89, w: 0.12, h: 118 }
+      ];
+      for (let idx = 0; idx < buildings.length; idx++) {
+        const b = buildings[idx];
+        const bx = b.x * W;
+        const bw = b.w * W;
+        const by = horizonY - b.h;
+        ctx.fillStyle = '#181326';
+        ctx.fillRect(bx, by, bw + 1, b.h);
+
+        // Jendela emas hangat berkedip mengikuti ketukan
+        for (let wy = by + 12; wy < horizonY - 14; wy += 14) {
+          for (let wx = bx + 6; wx < bx + bw - 8; wx += 10) {
+            if (((wx + wy + idx) % 3) === 0) continue;
+            const flicker = ((wx + wy + Math.floor(currentBeat)) % 5 === 0) ? 0.8 : 0.35 + bassEnergy * 0.35;
+            ctx.fillStyle = `rgba(255, 214, 112, ${flicker})`;
+            ctx.fillRect(wx, wy, 4, 6);
+          }
+        }
+      }
+
+      // Pagar rooftop di garis horizon
+      ctx.strokeStyle = 'rgba(244, 162, 97, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY - 16);
+      ctx.lineTo(W, horizonY - 16);
+      ctx.stroke();
+      for (let rx = 18; rx < W; rx += 38) {
+        ctx.beginPath();
+        ctx.moveTo(rx, horizonY - 16);
+        ctx.lineTo(rx, horizonY);
+        ctx.stroke();
+      }
+    } else if (stage.id === 'arcade') {
+      // Pilar marquee disko retro dengan lampu tungsten berpendar
+      const pillars = [W * 0.14, W * 0.86];
+      for (let p = 0; p < pillars.length; p++) {
+        const px = pillars[p];
+        ctx.fillStyle = 'rgba(13, 21, 28, 0.85)';
+        ctx.fillRect(px - 14, 0, 28, horizonY);
+        ctx.strokeStyle = 'rgba(42, 157, 143, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(px - 14, 0, 28, horizonY);
+
+        for (let ly = 24; ly < horizonY - 12; ly += 22) {
+          const active = Math.floor(currentBeat * 2 + ly * 0.05) % 3 === 0;
+          ctx.fillStyle = active
+            ? `rgba(233, 196, 106, ${0.55 + bassEnergy * 0.4})`
+            : 'rgba(231, 111, 81, 0.25)';
+          ctx.beginPath();
+          ctx.arc(px, ly, active ? 4 : 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Bingkai berlian retro di tengah
+      const pulse = 1 + bassEnergy * 0.16;
+      ctx.save();
+      ctx.translate(cx, horizonY * 0.52);
+      ctx.scale(pulse, pulse);
+      for (let ring = 1; ring <= 3; ring++) {
+        const r = ring * 34;
+        ctx.strokeStyle = ring % 2 === 1
+          ? `rgba(42, 157, 143, ${0.28 + bassEnergy * 0.3})`
+          : `rgba(231, 111, 81, ${0.24 + bassEnergy * 0.25})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -r);
+        ctx.lineTo(r, 0);
+        ctx.lineTo(0, r);
+        ctx.lineTo(-r, 0);
+        ctx.closePath();
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (stage.id === 'jazz') {
+      // Art-deco sunburst emas + tirai beludru merah di kiri dan kanan
+      ctx.save();
+      ctx.translate(cx, horizonY - 10);
+      const rays = 14;
+      for (let i = 0; i < rays; i++) {
+        const angle = -Math.PI + (i / (rays - 1)) * Math.PI;
+        ctx.strokeStyle = `rgba(212, 175, 55, ${0.08 + bassEnergy * 0.14})`;
+        ctx.lineWidth = i % 2 === 0 ? 4 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(angle) * W * 0.78, Math.sin(angle) * H * 0.65);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Tirai beludru kiri & kanan
+      const curtainW = Math.min(W * 0.16, 62);
+      for (const side of [-1, 1]) {
+        const startX = side < 0 ? 0 : W - curtainW;
+        const cGrad = ctx.createLinearGradient(startX, 0, startX + curtainW, 0);
+        cGrad.addColorStop(0, side < 0 ? '#5c0e1c' : '#2a060d');
+        cGrad.addColorStop(0.5, '#8c172b');
+        cGrad.addColorStop(1, side < 0 ? '#2a060d' : '#5c0e1c');
+        ctx.fillStyle = cGrad;
+        ctx.fillRect(startX, 0, curtainW, horizonY + 8);
+        ctx.strokeStyle = 'rgba(212, 175, 55, 0.4)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(side < 0 ? curtainW : W - curtainW, 0);
+        ctx.lineTo(side < 0 ? curtainW : W - curtainW, horizonY + 8);
+        ctx.stroke();
+      }
+
+      // Sorotan lampu emas panggung
+      const cone = ctx.createLinearGradient(cx, 0, cx + sway * 0.5, fighterY);
+      cone.addColorStop(0, `rgba(255, 224, 130, ${0.14 + bassEnergy * 0.14})`);
+      cone.addColorStop(1, 'rgba(212, 175, 55, 0)');
+      ctx.fillStyle = cone;
+      ctx.beginPath();
+      ctx.moveTo(cx - 26, 0);
+      ctx.lineTo(cx + 26, 0);
+      ctx.lineTo(cx + 135 + sway * 0.4, H);
+      ctx.lineTo(cx - 135 + sway * 0.4, H);
+      ctx.closePath();
+      ctx.fill();
+    } else if (stage.id === 'station') {
+      // Atap stasiun & lampu natrium amber hangat
+      ctx.fillStyle = '#090e13';
+      ctx.fillRect(0, 0, W, 38);
+      for (const lx of [W * 0.22, W * 0.5, W * 0.78]) {
+        const lampGlow = ctx.createRadialGradient(lx, 44, 4, lx, 44, 78);
+        lampGlow.addColorStop(0, `rgba(244, 162, 97, ${0.42 + bassEnergy * 0.22})`);
+        lampGlow.addColorStop(1, 'rgba(244, 162, 97, 0)');
+        ctx.fillStyle = lampGlow;
+        ctx.beginPath();
+        ctx.arc(lx, 44, 78, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffd166';
+        ctx.fillRect(lx - 14, 36, 28, 4);
+      }
+
+      // Kereta metro melintas halus di latar belakang cakrawala
+      const trainCycle = (currentBeat * 0.14) % 1;
+      const trainW = W * 1.4;
+      const trainX = -trainW + trainCycle * (W + trainW * 1.2);
+      const trainY = horizonY - 56;
+      ctx.fillStyle = '#141d26';
+      ctx.fillRect(trainX, trainY, trainW, 52);
+      ctx.fillStyle = '#e63946';
+      ctx.fillRect(trainX, trainY + 38, trainW, 4);
+
+      for (let wx = trainX + 18; wx < trainX + trainW - 28; wx += 44) {
+        if (wx + 28 < 0 || wx > W) continue;
+        ctx.fillStyle = `rgba(255, 224, 150, ${0.45 + bassEnergy * 0.25})`;
+        ctx.fillRect(wx, trainY + 11, 26, 18);
+      }
+
+      // Tiang baja stasiun
+      ctx.fillStyle = '#0e161d';
+      ctx.fillRect(W * 0.14, 38, 10, horizonY - 38);
+      ctx.fillRect(W * 0.86 - 10, 38, 10, horizonY - 38);
+    }
+
+    drawAmbientMotes(horizonY);
   }
 
   function drawPerspectiveFloor(cx, horizonY, fighterY) {
+    const stage = activeStage;
     const floorHeight = H - horizonY;
-    const pulseAlpha = 0.12 + bassEnergy * 0.34 + beatPulse * 0.1;
+    const pulseAlpha = 0.14 + bassEnergy * 0.34 + beatPulse * 0.1;
 
-    // Gradasi lantai gelap
     const floorGrad = ctx.createLinearGradient(0, horizonY, 0, H);
-    floorGrad.addColorStop(0, 'rgba(22, 20, 25, 0.96)');
-    floorGrad.addColorStop(1, 'rgba(12, 11, 14, 1)');
+    floorGrad.addColorStop(0, stage.floorTop);
+    floorGrad.addColorStop(1, stage.floorBottom);
     ctx.fillStyle = floorGrad;
     ctx.fillRect(0, horizonY, W, floorHeight);
 
@@ -912,10 +1322,51 @@
     ctx.rect(0, horizonY, W, floorHeight);
     ctx.clip();
 
-    // Garis radial perspektif emas redup
-    const vpY = horizonY - 38;
+    const beatFrac = currentBeat % 1;
+    const rows = 9;
     const cols = 10;
-    ctx.strokeStyle = `rgba(212, 175, 55, ${pulseAlpha})`;
+
+    // Lantai papan catur retro khusus tema arcade
+    if (stage.id === 'arcade') {
+      for (let r = 0; r < rows; r++) {
+        const t0 = Math.max(0, (r + beatFrac - 1) / rows);
+        const t1 = Math.min(1, (r + beatFrac) / rows);
+        const y0 = horizonY + t0 * t0 * floorHeight;
+        const y1 = horizonY + t1 * t1 * floorHeight;
+        for (let c = -cols; c < cols; c++) {
+          if ((r + c) % 2 !== 0) continue;
+          const topX0 = cx + c * 18;
+          const topX1 = cx + (c + 1) * 18;
+          const botX0 = cx + c * (W * 0.14);
+          const botX1 = cx + (c + 1) * (W * 0.14);
+          const lx0 = topX0 + (botX0 - topX0) * t0;
+          const rx0 = topX1 + (botX1 - topX1) * t0;
+          const lx1 = topX0 + (botX0 - topX0) * t1;
+          const rx1 = topX1 + (botX1 - topX1) * t1;
+          ctx.fillStyle = `rgba(42, 157, 143, ${0.08 + bassEnergy * 0.14})`;
+          ctx.beginPath();
+          ctx.moveTo(lx0, y0);
+          ctx.lineTo(rx0, y0);
+          ctx.lineTo(rx1, y1);
+          ctx.lineTo(lx1, y1);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+    }
+
+    // Refleksi basah di lantai Stasiun Malam
+    if (stage.id === 'station') {
+      const refl = ctx.createRadialGradient(cx, fighterY + 28, 12, cx, fighterY + 28, W * 0.45);
+      refl.addColorStop(0, `rgba(244, 162, 97, ${0.18 + bassEnergy * 0.16})`);
+      refl.addColorStop(0.5, `rgba(72, 149, 239, ${0.08 + bassEnergy * 0.1})`);
+      refl.addColorStop(1, 'rgba(9, 13, 17, 0)');
+      ctx.fillStyle = refl;
+      ctx.fillRect(0, horizonY, W, floorHeight);
+    }
+
+    // Garis radial perspektif
+    ctx.strokeStyle = `rgba(${stage.gridRgb}, ${pulseAlpha})`;
     ctx.lineWidth = 1;
 
     for (let i = -cols; i <= cols; i++) {
@@ -928,29 +1379,27 @@
     }
 
     // Garis horizontal perspektif yang mengalir mengikuti beat
-    const beatFrac = currentBeat % 1;
-    const rows = 9;
     for (let r = 0; r < rows; r++) {
       const t = (r + beatFrac) / rows;
       const y = horizonY + t * t * floorHeight;
-      ctx.strokeStyle = `rgba(212, 175, 55, ${pulseAlpha * (0.35 + t * 0.65)})`;
+      ctx.strokeStyle = `rgba(${stage.gridRgb}, ${pulseAlpha * (0.35 + t * 0.65)})`;
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(W, y);
       ctx.stroke();
     }
 
-    // Jalur tempur horizontal halus
-    ctx.strokeStyle = `rgba(241, 250, 238, ${0.12 + bassEnergy * 0.14})`;
-    ctx.lineWidth = 1;
+    // Jalur tempur horizontal
+    ctx.strokeStyle = `rgba(241, 250, 238, ${0.16 + bassEnergy * 0.16})`;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(0, fighterY + 4);
     ctx.lineTo(W, fighterY + 4);
     ctx.stroke();
 
     // Garis cakrawala
-    ctx.strokeStyle = `rgba(212, 175, 55, ${0.28 + bassEnergy * 0.35})`;
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = `rgba(${stage.gridRgb}, ${0.34 + bassEnergy * 0.35})`;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(0, horizonY);
     ctx.lineTo(W, horizonY);
@@ -1066,6 +1515,243 @@
     ctx.restore();
   }
 
+  function drawCapsuleLimb(p1, p2, w1, w2, fill, outline) {
+    const dx = p2.x - p1.x;
+    const dy = p2.y - p1.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const r1 = w1 * 0.5;
+    const r2 = w2 * 0.5;
+
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.moveTo(p1.x + nx * r1, p1.y + ny * r1);
+    ctx.lineTo(p2.x + nx * r2, p2.y + ny * r2);
+    ctx.arc(p2.x, p2.y, r2, Math.atan2(ny, nx), Math.atan2(-ny, -nx));
+    ctx.lineTo(p1.x - nx * r1, p1.y - ny * r1);
+    ctx.arc(p1.x, p1.y, r1, Math.atan2(-ny, -nx), Math.atan2(ny, nx));
+    ctx.closePath();
+    ctx.fill();
+    if (outline) {
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 1.15;
+      ctx.stroke();
+    }
+  }
+
+  function drawStyledHead(cx, cy, r, d, opts) {
+    const {
+      skin,
+      hairColor,
+      hairHighlight,
+      hairStyle,
+      mood, // 'focus' | 'fierce' | 'shocked' | 'ko' | 'boss'
+      shades,
+      beard,
+      crown,
+      outline
+    } = opts;
+
+    // Leher
+    ctx.fillStyle = skin;
+    ctx.fillRect(cx - 3.2, cy + r * 0.6, 6.4, 5.5);
+
+    // Kepala
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = outline || '#111013';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Telinga di sisi belakang kepala
+    ctx.fillStyle = skin;
+    ctx.beginPath();
+    ctx.arc(cx - d * (r * 0.78), cy + 1.2, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rambut
+    ctx.fillStyle = hairColor;
+    if (hairStyle === 'pomp') {
+      ctx.beginPath();
+      ctx.moveTo(cx - d * r * 0.95, cy - 1);
+      ctx.quadraticCurveTo(cx - d * r * 1.05, cy - r * 1.45, cx + d * r * 0.35, cy - r * 1.42);
+      ctx.quadraticCurveTo(cx + d * r * 1.15, cy - r * 1.1, cx + d * r * 0.72, cy - r * 0.48);
+      ctx.quadraticCurveTo(cx, cy - r * 0.7, cx - d * r * 0.55, cy - 0.5);
+      ctx.closePath();
+      ctx.fill();
+      if (hairHighlight) {
+        ctx.strokeStyle = hairHighlight;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(cx - d * r * 0.45, cy - r * 1.08);
+        ctx.quadraticCurveTo(cx + d * r * 0.2, cy - r * 1.24, cx + d * r * 0.65, cy - r * 0.92);
+        ctx.stroke();
+      }
+    } else if (hairStyle === 'spiky') {
+      ctx.beginPath();
+      ctx.moveTo(cx - d * r * 0.95, cy);
+      ctx.lineTo(cx - d * r * 1.1, cy - r * 0.9);
+      ctx.lineTo(cx - d * r * 0.45, cy - r * 0.75);
+      ctx.lineTo(cx - d * r * 0.3, cy - r * 1.45);
+      ctx.lineTo(cx + d * r * 0.15, cy - r * 0.85);
+      ctx.lineTo(cx + d * r * 0.6, cy - r * 1.35);
+      ctx.lineTo(cx + d * r * 0.78, cy - r * 0.55);
+      ctx.quadraticCurveTo(cx, cy - r * 0.65, cx - d * r * 0.55, cy);
+      ctx.closePath();
+      ctx.fill();
+    } else if (hairStyle === 'mohawk') {
+      ctx.beginPath();
+      ctx.moveTo(cx - d * r * 0.45, cy - r * 0.55);
+      ctx.lineTo(cx - d * r * 0.6, cy - r * 1.65);
+      ctx.lineTo(cx + d * r * 0.15, cy - r * 1.55);
+      ctx.lineTo(cx + d * r * 0.5, cy - r * 0.55);
+      ctx.closePath();
+      ctx.fill();
+    } else if (hairStyle === 'bob') {
+      ctx.beginPath();
+      ctx.arc(cx - d * 1.2, cy - 1.5, r * 1.06, Math.PI * 0.85, Math.PI * 2.05);
+      ctx.lineTo(cx - d * r * 0.95, cy + r * 0.45);
+      ctx.closePath();
+      ctx.fill();
+    } else if (hairStyle === 'mane') {
+      ctx.beginPath();
+      ctx.moveTo(cx - d * r * 1.1, cy + r * 0.5);
+      ctx.quadraticCurveTo(cx - d * r * 1.3, cy - r * 1.3, cx + d * r * 0.3, cy - r * 1.25);
+      ctx.quadraticCurveTo(cx + d * r * 0.95, cy - r * 0.9, cx + d * r * 0.75, cy - r * 0.45);
+      ctx.quadraticCurveTo(cx - d * r * 0.25, cy - r * 0.55, cx - d * r * 0.65, cy + r * 0.45);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Wajah menghadap arah d
+    const eyeX1 = cx + d * (r * 0.16);
+    const eyeX2 = cx + d * (r * 0.62);
+    const eyeY = cy - 1.0;
+
+    if (shades) {
+      ctx.fillStyle = '#121016';
+      ctx.strokeStyle = COLORS.gold;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect
+        ? ctx.roundRect(Math.min(eyeX1, eyeX2) - 2.6, eyeY - 2.8, Math.abs(eyeX2 - eyeX1) + 5.2, 5.2, 1.4)
+        : ctx.rect(Math.min(eyeX1, eyeX2) - 2.6, eyeY - 2.8, Math.abs(eyeX2 - eyeX1) + 5.2, 5.2);
+      ctx.fill();
+      ctx.stroke();
+      // Kilau lensa
+      ctx.strokeStyle = 'rgba(241, 250, 238, 0.55)';
+      ctx.beginPath();
+      ctx.moveTo(eyeX1 - 1, eyeY - 1.5);
+      ctx.lineTo(eyeX1 + 1.5, eyeY + 1.2);
+      ctx.stroke();
+    } else if (mood === 'ko') {
+      ctx.strokeStyle = '#18141c';
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(eyeX1 - 1.5, eyeY - 1.5);
+      ctx.lineTo(eyeX1 + 1.5, eyeY + 1.5);
+      ctx.moveTo(eyeX1 + 1.5, eyeY - 1.5);
+      ctx.lineTo(eyeX1 - 1.5, eyeY + 1.5);
+      ctx.moveTo(eyeX2 - 1.5, eyeY - 1.5);
+      ctx.lineTo(eyeX2 + 1.5, eyeY + 1.5);
+      ctx.moveTo(eyeX2 + 1.5, eyeY - 1.5);
+      ctx.lineTo(eyeX2 - 1.5, eyeY + 1.5);
+      ctx.stroke();
+    } else {
+      const eyeR = mood === 'shocked' ? 2.3 : 1.85;
+      ctx.fillStyle = mood === 'boss' ? '#ffd166' : '#ffffff';
+      ctx.beginPath();
+      ctx.arc(eyeX1, eyeY, eyeR, 0, Math.PI * 2);
+      ctx.arc(eyeX2, eyeY, eyeR * 0.88, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = mood === 'boss' ? '#b51d2b' : '#14121a';
+      ctx.beginPath();
+      ctx.arc(eyeX1 + d * 0.45, eyeY, eyeR * 0.52, 0, Math.PI * 2);
+      ctx.arc(eyeX2 + d * 0.45, eyeY, eyeR * 0.48, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Alis ekspresif
+      ctx.strokeStyle = '#141218';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      if (mood === 'fierce' || mood === 'boss') {
+        ctx.moveTo(eyeX1 - d * 2, eyeY - 3.6);
+        ctx.lineTo(eyeX1 + d * 2.2, eyeY - 2.3);
+        ctx.moveTo(eyeX2 - d * 1.5, eyeY - 2.3);
+        ctx.lineTo(eyeX2 + d * 2, eyeY - 3.4);
+      } else if (mood === 'shocked') {
+        ctx.moveTo(eyeX1 - 2, eyeY - 4);
+        ctx.lineTo(eyeX1 + 2, eyeY - 4.6);
+        ctx.moveTo(eyeX2 - 1.8, eyeY - 4.6);
+        ctx.lineTo(eyeX2 + 1.8, eyeY - 4);
+      } else {
+        ctx.moveTo(eyeX1 - d * 1.8, eyeY - 3.2);
+        ctx.lineTo(eyeX1 + d * 2, eyeY - 2.7);
+        ctx.moveTo(eyeX2 - d * 1.5, eyeY - 2.7);
+        ctx.lineTo(eyeX2 + d * 1.6, eyeY - 3.2);
+      }
+      ctx.stroke();
+    }
+
+    // Jenggot / kumis untuk Boss
+    if (beard) {
+      ctx.fillStyle = hairColor;
+      ctx.beginPath();
+      ctx.moveTo(cx + d * 1.5, cy + r * 0.42);
+      ctx.lineTo(cx + d * (r * 0.85), cy + r * 0.45);
+      ctx.lineTo(cx + d * (r * 0.45), cy + r * 1.05);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Mulut ekspresif
+    const mouthX = cx + d * (r * 0.42);
+    const mouthY = cy + r * 0.42;
+    ctx.strokeStyle = '#3b1d1e';
+    ctx.lineWidth = 1.3;
+    if (mood === 'shocked') {
+      ctx.fillStyle = '#3b1d1e';
+      ctx.beginPath();
+      ctx.ellipse(mouthX, mouthY, 2.2, 2.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (mood === 'fierce' || mood === 'boss') {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(mouthX - d * 2.5, mouthY - 0.5);
+      ctx.lineTo(mouthX + d * 2.6, mouthY + 0.5);
+      ctx.lineTo(mouthX - d * 1.8, mouthY + 1.6);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(mouthX - d * 2.2, mouthY + 0.4);
+      ctx.quadraticCurveTo(mouthX, mouthY + 1.2, mouthX + d * 2.4, mouthY - 0.6);
+      ctx.stroke();
+    }
+
+    // Mahkota emas untuk Heavy Boss
+    if (crown) {
+      ctx.fillStyle = COLORS.gold;
+      ctx.strokeStyle = '#2c1708';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(cx - 8, cy - r + 1.5);
+      ctx.lineTo(cx - 11, cy - r - 11.5);
+      ctx.lineTo(cx - 2.5, cy - r - 3.5);
+      ctx.lineTo(cx, cy - r - 13);
+      ctx.lineTo(cx + 2.5, cy - r - 3.5);
+      ctx.lineTo(cx + 11, cy - r - 11.5);
+      ctx.lineTo(cx + 8, cy - r + 1.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
   function drawFighter(cx, fighterY) {
     const x = cx + fighter.lungeX;
     const y = fighterY + fighter.lungeY;
@@ -1093,7 +1779,7 @@
     // Definisi pose sendi artikulasi
     let hip = { x: 0, y: -32 + bob };
     let shoulder = { x: lean, y: -62 + bob };
-    let head = { x: shoulder.x + d * 2, y: shoulder.y - 13 };
+    let head = { x: shoulder.x + d * 2, y: shoulder.y - 14 };
     let footF = { x: d * 13, y: 0 };
     let footB = { x: -d * 13, y: 0 };
     let kneeF = { x: d * 9, y: -16 + bob * 0.5 };
@@ -1105,7 +1791,7 @@
 
     if (fighter.pose === 'jab') {
       shoulder = { x: d * 12, y: -60 };
-      head = { x: d * 14, y: -73 };
+      head = { x: d * 14, y: -74 };
       hip = { x: d * 2, y: -31 };
       footF = { x: d * 20, y: 0 };
       footB = { x: -d * 18, y: 0 };
@@ -1117,7 +1803,7 @@
       handB = { x: d * 8, y: -47 };
     } else if (fighter.pose === 'roundhouse') {
       shoulder = { x: -d * 10, y: -58 };
-      head = { x: -d * 12, y: -71 };
+      head = { x: -d * 12, y: -72 };
       hip = { x: 0, y: -34 };
       footB = { x: -d * 6, y: 0 };
       kneeB = { x: -d * 5, y: -17 };
@@ -1129,7 +1815,7 @@
       handB = { x: d * 12, y: -44 };
     } else if (fighter.pose === 'uppercut') {
       shoulder = { x: d * 8, y: -67 };
-      head = { x: d * 9, y: -80 };
+      head = { x: d * 9, y: -81 };
       hip = { x: d * 2, y: -36 };
       footF = { x: d * 14, y: -4 };
       footB = { x: -d * 14, y: 0 };
@@ -1141,7 +1827,7 @@
       handB = { x: -d * 14, y: -42 };
     } else if (fighter.pose === 'spinkick') {
       shoulder = { x: -d * 12, y: -66 };
-      head = { x: -d * 14, y: -79 };
+      head = { x: -d * 14, y: -80 };
       hip = { x: 0, y: -42 };
       kneeB = { x: -d * 14, y: -24 };
       footB = { x: -d * 18, y: -10 };
@@ -1153,7 +1839,7 @@
       handB = { x: -d * 28, y: -44 };
     } else if (fighter.pose === 'stumble') {
       shoulder = { x: -d * 12, y: -54 };
-      head = { x: -d * 16, y: -66 };
+      head = { x: -d * 16, y: -67 };
       hip = { x: -d * 4, y: -29 };
       footF = { x: d * 16, y: 0 };
       footB = { x: -d * 18, y: 0 };
@@ -1164,7 +1850,7 @@
     } else if (fighter.pose === 'ko') {
       hip = { x: -d * 10, y: -12 };
       shoulder = { x: -d * 34, y: -18 };
-      head = { x: -d * 44, y: -22 };
+      head = { x: -d * 45, y: -23 };
       kneeF = { x: d * 4, y: -10 };
       footF = { x: d * 18, y: 0 };
       kneeB = { x: -d * 2, y: -6 };
@@ -1175,81 +1861,125 @@
       handB = { x: -d * 48, y: -3 };
     }
 
-    const strokeLimb = (p1, p2, p3, width, color) => {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = width;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+    const pantsBack = '#191d2b';
+    const pantsFront = '#252b3d';
+    const jacketFill = '#2c2335';
+    const jacketBack = '#201927';
+    const skin = '#eab897';
+    const outline = fighter.stumbleTimer > 0 ? COLORS.crimson : 'rgba(241, 250, 238, 0.85)';
+
+    const drawShoe = (foot) => {
+      ctx.fillStyle = '#121016';
+      ctx.strokeStyle = COLORS.ivory;
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(p1.x, p1.y);
-      ctx.lineTo(p2.x, p2.y);
-      ctx.lineTo(p3.x, p3.y);
+      ctx.ellipse(foot.x + d * 2.5, foot.y - 1.5, 5.8, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.stroke();
     };
 
-    const bodyFill = '#1e1c22';
-    const contour = fighter.stumbleTimer > 0 ? COLORS.crimson : COLORS.ivory;
+    // Kaki & lengan belakang
+    drawCapsuleLimb(hip, kneeB, 9, 7.2, pantsBack, null);
+    drawCapsuleLimb(kneeB, footB, 7, 5.2, pantsBack, null);
+    drawShoe(footB);
 
-    // Kaki belakang & tangan belakang
-    strokeLimb(hip, kneeB, footB, 7, '#16141a');
-    strokeLimb(shoulder, elbowB, handB, 5.5, '#16141a');
-
-    // Torso jaket stylish dengan kerah dan ekor jas
-    ctx.fillStyle = bodyFill;
-    ctx.strokeStyle = contour;
-    ctx.lineWidth = 1.6;
+    drawCapsuleLimb(shoulder, elbowB, 7.5, 6.2, jacketBack, null);
+    drawCapsuleLimb(elbowB, handB, 6, 4.8, jacketBack, null);
+    ctx.fillStyle = skin;
     ctx.beginPath();
-    ctx.moveTo(shoulder.x - d * 9, shoulder.y);
-    ctx.lineTo(shoulder.x + d * 10, shoulder.y + 2);
-    ctx.lineTo(hip.x + d * 8, hip.y + 4);
-    ctx.lineTo(hip.x - d * 14, hip.y + 10); // Ekor jaket berkibar
+    ctx.arc(handB.x, handB.y, 3.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Torso jaket dengan kemeja gading & kerah emas
+    ctx.fillStyle = jacketFill;
+    ctx.strokeStyle = outline;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(shoulder.x - d * 9.5, shoulder.y - 1);
+    ctx.lineTo(shoulder.x + d * 10.5, shoulder.y + 2);
+    ctx.lineTo(hip.x + d * 8.5, hip.y + 4);
+    ctx.lineTo(hip.x - d * 15, hip.y + 11); // Ekor jaket berkibar
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Kaki depan & tangan depan
-    strokeLimb(hip, kneeF, footF, 7.5, bodyFill);
-    ctx.strokeStyle = contour;
-    ctx.lineWidth = 1.2;
+    // Kemeja putih di bagian dada & trim emas di lapel
+    ctx.fillStyle = COLORS.ivory;
     ctx.beginPath();
-    ctx.moveTo(hip.x, hip.y);
-    ctx.lineTo(kneeF.x, kneeF.y);
-    ctx.lineTo(footF.x, footF.y);
+    ctx.moveTo(shoulder.x + d * 2, shoulder.y + 1);
+    ctx.lineTo(shoulder.x + d * 9.5, shoulder.y + 2);
+    ctx.lineTo(hip.x + d * 6.5, hip.y + 1);
+    ctx.lineTo(hip.x + d * 2, hip.y + 1);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = COLORS.gold;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(shoulder.x + d * 2, shoulder.y + 1);
+    ctx.lineTo(hip.x + d * 2, hip.y + 2);
     ctx.stroke();
 
-    strokeLimb(shoulder, elbowF, handF, 6, bodyFill);
-    ctx.strokeStyle = contour;
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(shoulder.x, shoulder.y);
-    ctx.lineTo(elbowF.x, elbowF.y);
-    ctx.lineTo(handF.x, handF.y);
-    ctx.stroke();
+    // Kaki depan
+    drawCapsuleLimb(hip, kneeF, 9.5, 7.6, pantsFront, outline);
+    drawCapsuleLimb(kneeF, footF, 7.5, 5.5, pantsFront, outline);
+    drawShoe(footF);
 
-    // Kepala dengan siluet tegas
-    ctx.fillStyle = bodyFill;
-    ctx.strokeStyle = contour;
-    ctx.lineWidth = 1.6;
+    // Lengan depan dengan manset putih & kepalan tangan kulit hangat
+    drawCapsuleLimb(shoulder, elbowF, 7.8, 6.5, jacketFill, outline);
+    drawCapsuleLimb(elbowF, handF, 6.4, 5, jacketFill, outline);
+    ctx.fillStyle = skin;
+    ctx.strokeStyle = '#111013';
+    ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(head.x, head.y, 8.2, 0, Math.PI * 2);
+    ctx.arc(handF.x, handF.y, 3.8, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Garis rambut/kacamata tajam bergaya disco noir
-    ctx.strokeStyle = COLORS.gold;
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(head.x + d * 2, head.y - 2);
-    ctx.lineTo(head.x + d * 8, head.y - 2);
-    ctx.stroke();
+    // Kepala lengkap dengan wajah, rambut, dan ekspresi
+    const heroMood =
+      fighter.pose === 'ko'
+        ? 'ko'
+        : fighter.stumbleTimer > 0
+          ? 'shocked'
+          : fighter.pose !== 'idle'
+            ? 'fierce'
+            : 'focus';
+
+    drawStyledHead(head.x, head.y, 9.8, d, {
+      skin,
+      hairColor: '#14121b',
+      hairHighlight: COLORS.gold,
+      hairStyle: 'pomp',
+      mood: heroMood,
+      shades: false,
+      beard: false,
+      crown: false,
+      outline
+    });
 
     ctx.restore();
   }
 
+  const GRUNT_VARIANTS = [
+    { jacket: '#f1faee', shirt: '#2a9d8f', pants: '#264653', hair: '#1b1922', hairStyle: 'spiky', skin: '#eab996' },
+    { jacket: '#e9f5ee', shirt: '#e76f51', pants: '#2b2d42', hair: '#8d3b20', hairStyle: 'pomp', skin: '#d9a480' },
+    { jacket: '#f8f9fa', shirt: '#457b9d', pants: '#b08968', hair: '#b88635', hairStyle: 'bob', skin: '#f1caa8' },
+    { jacket: '#edf2f4', shirt: '#e9c46a', pants: '#1f2430', hair: '#2b2d42', hairStyle: 'spiky', skin: '#c68c6a' }
+  ];
+
+  const BRAWLER_VARIANTS = [
+    { vest: '#f4a261', tee: '#2b1e24', pants: '#222430', hair: '#1d1a21', hairStyle: 'mohawk', skin: '#dfa883' },
+    { vest: '#e76f51', tee: '#1f232c', pants: '#2c2530', hair: '#7c2d12', hairStyle: 'pomp', skin: '#c98e68' }
+  ];
+
   function drawEnemyEntity(x, y, enemy, rot = 0, alpha = 1) {
     const dir = -enemy.side; // Menghadap ke arah karakter tengah
-    const scale = enemy.tier === 'heavy' ? 1.26 : enemy.tier === 'brawler' ? 1.12 : 0.96;
-    const bob = rot === 0 ? Math.abs(Math.sin(currentBeat * Math.PI * 2 + enemy.walkPhase)) * 3 : 0;
+    const scale = enemy.tier === 'heavy' ? 1.24 : enemy.tier === 'brawler' ? 1.12 : 0.98;
+    const walkSin = rot === 0 ? Math.sin(currentBeat * Math.PI * 2 + enemy.walkPhase) : 0;
+    const bob = Math.abs(walkSin) * 3.2;
+    const isHit = enemy.hitFlash > 0.2;
+    const isFlying = rot !== 0;
 
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -1258,113 +1988,200 @@
     ctx.scale(scale, scale);
 
     if (enemy.tier === 'heavy') {
-      // Aura merah-emas untuk Heavy/Boss
-      const aura = ctx.createRadialGradient(0, -38, 6, 0, -38, 42);
-      aura.addColorStop(0, `rgba(230, 57, 70, ${0.28 + bassEnergy * 0.25})`);
-      aura.addColorStop(0.6, `rgba(212, 175, 55, ${0.14 + bassEnergy * 0.16})`);
+      const aura = ctx.createRadialGradient(0, -40, 8, 0, -40, 44);
+      aura.addColorStop(0, `rgba(230, 57, 70, ${0.32 + bassEnergy * 0.25})`);
+      aura.addColorStop(0.6, `rgba(212, 175, 55, ${0.18 + bassEnergy * 0.16})`);
       aura.addColorStop(1, 'rgba(230, 57, 70, 0)');
       ctx.fillStyle = aura;
       ctx.beginPath();
-      ctx.arc(0, -38, 42, 0, Math.PI * 2);
+      ctx.arc(0, -40, 44, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    const fill =
-      enemy.hitFlash > 0.2
-        ? '#ffffff'
-        : enemy.tier === 'grunt'
-          ? COLORS.ivory
-          : '#1c1920';
-
-    const stroke =
-      enemy.tier === 'heavy'
-        ? COLORS.crimson
-        : enemy.tier === 'brawler'
-          ? COLORS.amber
-          : '#111013';
-
-    // Bayangan saat masih di darat
-    if (rot === 0) {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
+    // Bayangan lantai
+    if (!isFlying) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
       ctx.beginPath();
-      ctx.ellipse(0, 4 + bob, 16, 4, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 4 + bob, 17, 4.2, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Kaki
-    ctx.strokeStyle = enemy.tier === 'grunt' ? COLORS.ivory : stroke;
-    ctx.lineWidth = enemy.tier === 'grunt' ? 5 : 6.5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-5, -24);
-    ctx.lineTo(-9, 0);
-    ctx.moveTo(5, -24);
-    ctx.lineTo(10, 0);
-    ctx.stroke();
+    const vIdx = enemy.variant || 0;
+    let outfit;
+    let headCfg;
 
-    // Torso
-    const widthTop = enemy.tier === 'heavy' ? 14 : enemy.tier === 'brawler' ? 12 : 8.5;
-    ctx.fillStyle = fill;
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = enemy.tier === 'grunt' ? 1.2 : 2.2;
-    ctx.beginPath();
-    ctx.moveTo(-widthTop, -54);
-    ctx.lineTo(widthTop, -54);
-    ctx.lineTo(widthTop * 0.72, -23);
-    ctx.lineTo(-widthTop * 0.72, -23);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Lengan siap pukul
-    ctx.strokeStyle = enemy.tier === 'grunt' ? COLORS.ivory : stroke;
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(dir * (widthTop - 2), -50);
-    ctx.lineTo(dir * (widthTop + 10), -42);
-    ctx.stroke();
-
-    // Kepala
-    ctx.fillStyle = fill;
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = enemy.tier === 'grunt' ? 1.2 : 2;
-    ctx.beginPath();
-    ctx.arc(0, -64, 7.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Mahkota / Tanduk untuk Heavy Boss
     if (enemy.tier === 'heavy') {
-      ctx.fillStyle = COLORS.gold;
+      outfit = {
+        coat: isHit ? '#ffffff' : '#b81d2d',
+        inner: isHit ? '#ffffff' : '#231620',
+        trim: COLORS.gold,
+        pants: '#1a151e',
+        skin: '#d8a07c'
+      };
+      headCfg = {
+        skin: isHit ? '#ffffff' : outfit.skin,
+        hairColor: vIdx % 2 === 0 ? '#e5e5ea' : '#241822',
+        hairHighlight: COLORS.gold,
+        hairStyle: 'mane',
+        mood: isFlying ? 'shocked' : 'boss',
+        shades: false,
+        beard: true,
+        crown: true,
+        outline: COLORS.gold
+      };
+    } else if (enemy.tier === 'brawler') {
+      const bv = BRAWLER_VARIANTS[vIdx % BRAWLER_VARIANTS.length];
+      outfit = {
+        coat: isHit ? '#ffffff' : bv.vest,
+        inner: isHit ? '#ffffff' : bv.tee,
+        trim: COLORS.gold,
+        pants: bv.pants,
+        skin: bv.skin
+      };
+      headCfg = {
+        skin: isHit ? '#ffffff' : bv.skin,
+        hairColor: bv.hair,
+        hairHighlight: COLORS.amber,
+        hairStyle: bv.hairStyle,
+        mood: isFlying ? 'shocked' : 'fierce',
+        shades: enemy.hp >= 2 && !isFlying,
+        beard: false,
+        crown: false,
+        outline: COLORS.amber
+      };
+    } else {
+      const gv = GRUNT_VARIANTS[vIdx % GRUNT_VARIANTS.length];
+      outfit = {
+        coat: isHit ? '#ffffff' : gv.jacket,
+        inner: isHit ? '#ffffff' : gv.shirt,
+        trim: gv.shirt,
+        pants: gv.pants,
+        skin: gv.skin
+      };
+      headCfg = {
+        skin: isHit ? '#ffffff' : gv.skin,
+        hairColor: gv.hair,
+        hairHighlight: null,
+        hairStyle: gv.hairStyle,
+        mood: isFlying ? 'shocked' : 'fierce',
+        shades: false,
+        beard: false,
+        crown: false,
+        outline: '#16141b'
+      };
+    }
+
+    const stride = isFlying ? 7 : walkSin * 8;
+    const armSwing = isFlying ? -10 : -walkSin * 6;
+    const hip = { x: 0, y: -26 };
+    const shoulder = { x: dir * 3, y: -53 };
+
+    // Kaki beranimasi lari/jalan
+    const footB = { x: -stride - 3, y: 0 };
+    const kneeB = { x: (-stride - 2) * 0.5 + dir * 2, y: -13 };
+    const footF = { x: stride + 4, y: 0 };
+    const kneeF = { x: (stride + 3) * 0.5 + dir * 3, y: -13 };
+
+    drawCapsuleLimb(hip, kneeB, 7.8, 6.2, outfit.pants, '#111013');
+    drawCapsuleLimb(kneeB, footB, 6.2, 4.8, outfit.pants, '#111013');
+    ctx.fillStyle = '#141218';
+    ctx.beginPath();
+    ctx.ellipse(footB.x + dir * 2, footB.y - 1, 4.8, 2.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Lengan belakang
+    const elbowB = { x: shoulder.x - dir * 8, y: shoulder.y + 9 + armSwing * 0.4 };
+    const handB = { x: shoulder.x - dir * 13, y: shoulder.y + 16 + armSwing * 0.7 };
+    drawCapsuleLimb(shoulder, elbowB, 6.6, 5.4, outfit.coat, '#111013');
+    drawCapsuleLimb(elbowB, handB, 5.4, 4.4, outfit.coat, '#111013');
+
+    // Torso & pakaian
+    const widthTop = enemy.tier === 'heavy' ? 14.5 : enemy.tier === 'brawler' ? 12.2 : 9.5;
+    if (enemy.tier === 'heavy') {
+      // Ekor mantel panjang Heavy Boss berkibar
+      ctx.fillStyle = '#8b1220';
       ctx.beginPath();
-      ctx.moveTo(-8, -70);
-      ctx.lineTo(-11, -83);
-      ctx.lineTo(-2, -74);
-      ctx.lineTo(0, -84);
-      ctx.lineTo(2, -74);
-      ctx.lineTo(11, -83);
-      ctx.lineTo(8, -70);
+      ctx.moveTo(-widthTop * 0.78, -24);
+      ctx.lineTo(widthTop * 0.78, -24);
+      ctx.lineTo(widthTop * 0.9 - dir * 10, -8);
+      ctx.lineTo(-widthTop * 0.9 - dir * 10, -8);
       ctx.closePath();
       ctx.fill();
     }
 
+    ctx.fillStyle = outfit.coat;
+    ctx.strokeStyle = enemy.tier === 'grunt' ? '#16141b' : outfit.trim;
+    ctx.lineWidth = enemy.tier === 'grunt' ? 1.2 : 1.7;
+    ctx.beginPath();
+    ctx.moveTo(shoulder.x - widthTop, shoulder.y - 2);
+    ctx.lineTo(shoulder.x + widthTop, shoulder.y - 2);
+    ctx.lineTo(widthTop * 0.76, -24);
+    ctx.lineTo(-widthTop * 0.76, -24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Kaus / rompi bagian dalam baju
+    ctx.fillStyle = outfit.inner;
+    ctx.beginPath();
+    ctx.moveTo(shoulder.x + dir * 1, shoulder.y - 1);
+    ctx.lineTo(shoulder.x + dir * 7.5, shoulder.y - 1);
+    ctx.lineTo(dir * 5.5, -26);
+    ctx.lineTo(dir * 0.5, -26);
+    ctx.closePath();
+    ctx.fill();
+
+    // Epaulette emas di bahu Heavy Boss
+    if (enemy.tier === 'heavy') {
+      ctx.fillStyle = COLORS.gold;
+      ctx.beginPath();
+      ctx.ellipse(shoulder.x - widthTop + 2, shoulder.y - 1, 5.5, 3, -0.2, 0, Math.PI * 2);
+      ctx.ellipse(shoulder.x + widthTop - 2, shoulder.y - 1, 5.5, 3, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Kaki depan
+    drawCapsuleLimb(hip, kneeF, 8.2, 6.4, outfit.pants, '#111013');
+    drawCapsuleLimb(kneeF, footF, 6.4, 5, outfit.pants, '#111013');
+    ctx.fillStyle = '#141218';
+    ctx.beginPath();
+    ctx.ellipse(footF.x + dir * 2, footF.y - 1, 5, 2.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Lengan depan siap pukul
+    const elbowF = { x: shoulder.x + dir * (widthTop - 1), y: shoulder.y + 8 - armSwing * 0.3 };
+    const handF = { x: shoulder.x + dir * (widthTop + 9), y: shoulder.y + 4 - armSwing * 0.5 };
+    drawCapsuleLimb(shoulder, elbowF, 7, 5.6, outfit.coat, '#111013');
+    drawCapsuleLimb(elbowF, handF, 5.8, 4.6, outfit.coat, '#111013');
+
+    ctx.fillStyle = enemy.tier === 'brawler' ? COLORS.ivory : outfit.skin;
+    ctx.strokeStyle = '#111013';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(handF.x, handF.y, enemy.tier === 'brawler' ? 4.2 : 3.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Kepala lengkap (wajah, rambut, ekspresi, kacamata/mahkota)
+    drawStyledHead(shoulder.x + dir * 1.5, shoulder.y - 12, 8.8, dir, headCfg);
+
     // Indikator titik HP (2 titik Brawler, 3 titik Heavy)
-    if (enemy.maxHp > 1 && rot === 0) {
+    if (enemy.maxHp > 1 && !isFlying) {
       const pipCount = enemy.maxHp;
       const gap = 10;
       const startX = -((pipCount - 1) * gap) * 0.5;
-      const pipY = enemy.tier === 'heavy' ? -92 : -82;
+      const pipY = enemy.tier === 'heavy' ? -95 : -84;
 
       for (let i = 0; i < pipCount; i++) {
         const px = startX + i * gap;
         const active = i < enemy.hp;
         ctx.beginPath();
-        ctx.arc(px, pipY, 3.2, 0, Math.PI * 2);
+        ctx.arc(px, pipY, 3.3, 0, Math.PI * 2);
         if (active) {
           ctx.fillStyle = enemy.tier === 'heavy' ? COLORS.crimson : COLORS.amber;
           ctx.fill();
         } else {
-          ctx.strokeStyle = 'rgba(241, 250, 238, 0.35)';
+          ctx.strokeStyle = 'rgba(241, 250, 238, 0.45)';
           ctx.lineWidth = 1.2;
           ctx.stroke();
         }
@@ -1576,6 +2393,11 @@
     audio.cycleTrack();
   });
 
+  btnCycleStage.addEventListener('click', (e) => {
+    e.stopPropagation();
+    cycleStage();
+  });
+
   // HUD Buttons
   btnMute.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -1652,6 +2474,7 @@
 
   createGrainPattern();
   resizeCanvas();
+  initStageSystem();
   initChallengeUI();
   syncMuteIcon();
   syncFullscreenIcon();
