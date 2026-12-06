@@ -27,6 +27,13 @@
   const btnCycleStage = document.getElementById('btn-cycle-stage');
   const stageNameReadout = document.getElementById('stage-name-readout');
 
+  const btnOpenSkins = document.getElementById('btn-open-skins');
+  const titleCoinCountEl = document.getElementById('title-coin-count');
+  const titleSkinReadout = document.getElementById('title-skin-readout');
+
+  const btnPause = document.getElementById('btn-pause');
+  const btnSettings = document.getElementById('btn-settings');
+
   const btnMute = document.getElementById('btn-mute');
   const iconSoundOn = document.getElementById('icon-sound-on');
   const iconSoundOff = document.getElementById('icon-sound-off');
@@ -43,7 +50,35 @@
   const endTargetStatusEl = document.getElementById('end-target-status');
   const btnRetry = document.getElementById('btn-retry');
   const btnShare = document.getElementById('btn-share');
+  const btnEndSkins = document.getElementById('btn-end-skins');
   const btnBackTitle = document.getElementById('btn-back-title');
+
+  // Skin Modal
+  const modalSkins = document.getElementById('modal-skins');
+  const modalCoinCountEl = document.getElementById('modal-coin-count');
+  const skinGridEl = document.getElementById('skin-grid');
+  const btnCloseSkins = document.getElementById('btn-close-skins');
+
+  // Settings / Pause Modal
+  const modalSettings = document.getElementById('modal-settings');
+  const settingsKickerEl = document.getElementById('settings-kicker');
+  const settingsTitleEl = document.getElementById('settings-title');
+  const rangeMusicVol = document.getElementById('range-music-vol');
+  const rangeSfxVol = document.getElementById('range-sfx-vol');
+  const valMusicVol = document.getElementById('val-music-vol');
+  const valSfxVol = document.getElementById('val-sfx-vol');
+  const settingsTrackName = document.getElementById('settings-track-name');
+  const settingsBpmReadout = document.getElementById('settings-bpm-readout');
+  const btnSettingsTap = document.getElementById('btn-settings-tap');
+  const btnSettingsAuto = document.getElementById('btn-settings-auto');
+  const btnSettingsTrack = document.getElementById('btn-settings-track');
+  const pauseNavActions = document.getElementById('pause-nav-actions');
+  const btnResumeGame = document.getElementById('btn-resume-game');
+  const btnPauseRetry = document.getElementById('btn-pause-retry');
+  const btnPauseMain = document.getElementById('btn-pause-main');
+  const btnCloseSettings = document.getElementById('btn-close-settings');
+  const btnCloseSettingsX = document.getElementById('btn-close-settings-x');
+
   const toastEl = document.getElementById('toast');
 
   // Palette Neo-Noir Vinyl
@@ -116,6 +151,261 @@
   ];
 
   const STAGE_STORAGE_KEY = 'alunan_terakhir_stage';
+  const COINS_STORAGE_KEY = 'alunan_terakhir_coins';
+  const UNLOCKED_SKINS_KEY = 'alunan_terakhir_unlocked_skins';
+  const ACTIVE_SKIN_KEY = 'alunan_terakhir_active_skin';
+
+  // 11 Skin Karakter (Default + Kungfu Cina + 9 Plesetan Anime, Saitama = 50 Koin)
+  const HERO_SKINS = [
+    {
+      id: 'noir',
+      name: 'PENARI NOIR',
+      sub: 'BAWAAN ASLI',
+      price: 0,
+      jacket: '#2c2335',
+      jacketBack: '#201927',
+      shirt: '#f1faee',
+      pants: '#252b3d',
+      pantsBack: '#191d2b',
+      trim: '#d4af37',
+      scarf: '#e63946',
+      scarfWidth: 9.5,
+      glove: null,
+      shoe: '#121016',
+      shoeTrim: '#f1faee',
+      skin: '#eab897',
+      hair: '#14121b',
+      hairHighlight: '#d4af37',
+      hairStyle: 'pomp',
+      accessory: 'none'
+    },
+    {
+      id: 'kungfu',
+      name: 'SIFU BRUS',
+      sub: 'KUNGFU CINA',
+      price: 30,
+      jacket: '#9e1b24',
+      jacketBack: '#6f1118',
+      shirt: '#f1faee',
+      pants: '#17161b',
+      pantsBack: '#100f14',
+      trim: '#d4af37',
+      scarf: '#e63946',
+      scarfWidth: 8,
+      glove: null,
+      shoe: '#151418',
+      shoeTrim: '#f1faee',
+      skin: '#e7b590',
+      hair: '#141318',
+      hairHighlight: '#4a4654',
+      hairStyle: 'kungfu',
+      accessory: 'frogs'
+    },
+    {
+      id: 'naruton',
+      name: 'NARUTON',
+      sub: 'SHINOBI ORANYE',
+      price: 30,
+      jacket: '#f77f00',
+      jacketBack: '#c85f00',
+      shirt: '#1d1d24',
+      pants: '#f77f00',
+      pantsBack: '#c85f00',
+      trim: '#1d1d24',
+      scarf: '#fc5130',
+      scarfWidth: 8.5,
+      glove: null,
+      shoe: '#1d2230',
+      shoeTrim: '#adb5bd',
+      skin: '#efc09d',
+      hair: '#ffd166',
+      hairHighlight: '#fff1b8',
+      hairStyle: 'naruto',
+      accessory: 'headband'
+    },
+    {
+      id: 'nanamo',
+      name: 'NANAMO',
+      sub: 'PENYIHIR KANTOR',
+      price: 30,
+      jacket: '#d4b483',
+      jacketBack: '#ad8d5d',
+      shirt: '#8ecae6',
+      pants: '#c5a474',
+      pantsBack: '#9e7e52',
+      trim: '#ffd166',
+      scarf: '#ffd166',
+      scarfWidth: 7.5,
+      glove: null,
+      shoe: '#3a2618',
+      shoeTrim: '#d4af37',
+      skin: '#efc4a4',
+      hair: '#e9c46a',
+      hairHighlight: '#faedcd',
+      hairStyle: 'parted',
+      accessory: 'nanamiGlasses'
+    },
+    {
+      id: 'yujiro',
+      name: 'YUJIRO',
+      sub: 'JAWARA KUTUKAN',
+      price: 30,
+      jacket: '#1d243b',
+      jacketBack: '#14192b',
+      shirt: '#e63946',
+      pants: '#1d243b',
+      pantsBack: '#14192b',
+      trim: '#e63946',
+      scarf: '#e63946',
+      scarfWidth: 9.5,
+      glove: null,
+      shoe: '#c1121f',
+      shoeTrim: '#f1faee',
+      skin: '#ecc09f',
+      hair: '#ff8fab',
+      hairHighlight: '#ffc2d1',
+      hairStyle: 'yuji',
+      accessory: 'scar'
+    },
+    {
+      id: 'songokan',
+      name: 'SON GOKAN',
+      sub: 'KSATRIA SAIYA',
+      price: 30,
+      jacket: '#f76b1c',
+      jacketBack: '#c7520e',
+      shirt: '#1d3557',
+      pants: '#f76b1c',
+      pantsBack: '#c7520e',
+      trim: '#1d3557',
+      scarf: '#1d3557',
+      scarfWidth: 9,
+      glove: '#1d3557',
+      shoe: '#1d3557',
+      shoeTrim: '#ffd166',
+      skin: '#eab58f',
+      hair: '#111015',
+      hairHighlight: '#33303d',
+      hairStyle: 'goku',
+      accessory: 'sash'
+    },
+    {
+      id: 'luffin',
+      name: 'LUFFIN',
+      sub: 'BAJAK LAUT KARET',
+      price: 30,
+      jacket: '#e63946',
+      jacketBack: '#b51d2b',
+      shirt: '#eab897',
+      pants: '#2b59c3',
+      pantsBack: '#1d3f8f',
+      trim: '#ffd166',
+      scarf: '#ffd166',
+      scarfWidth: 8.5,
+      glove: null,
+      shoe: '#b08968',
+      shoeTrim: '#ffd166',
+      skin: '#eab897',
+      hair: '#141318',
+      hairHighlight: '#383442',
+      hairStyle: 'messy',
+      accessory: 'strawhat'
+    },
+    {
+      id: 'ichigou',
+      name: 'ICHIGOU',
+      sub: 'PENUAI ROH',
+      price: 30,
+      jacket: '#17161d',
+      jacketBack: '#100f14',
+      shirt: '#f1faee',
+      pants: '#17161d',
+      pantsBack: '#100f14',
+      trim: '#e63946',
+      scarf: '#e63946',
+      scarfWidth: 9.5,
+      glove: null,
+      shoe: '#f1faee',
+      shoeTrim: '#17161d',
+      skin: '#efd1b8',
+      hair: '#f77f00',
+      hairHighlight: '#ffaa44',
+      hairStyle: 'spiky',
+      accessory: 'shihakusho'
+    },
+    {
+      id: 'gonz',
+      name: 'GONZ',
+      sub: 'PEMBURU RIMBA',
+      price: 30,
+      jacket: '#2d9348',
+      jacketBack: '#1e6932',
+      shirt: '#f1faee',
+      pants: '#247a3c',
+      pantsBack: '#185428',
+      trim: '#f4a261',
+      scarf: '#f4a261',
+      scarfWidth: 8,
+      glove: null,
+      shoe: '#1e6932',
+      shoeTrim: '#f1faee',
+      skin: '#ecc09f',
+      hair: '#142619',
+      hairHighlight: '#2d9348',
+      hairStyle: 'gon',
+      accessory: 'none'
+    },
+    {
+      id: 'kiluaz',
+      name: 'KILUAZ',
+      sub: 'PETIR PERAK',
+      price: 30,
+      jacket: '#3a2d6d',
+      jacketBack: '#271e4a',
+      shirt: '#e5e5ea',
+      pants: '#1d202b',
+      pantsBack: '#12141c',
+      trim: '#4cc9f0',
+      scarf: '#4cc9f0',
+      scarfWidth: 8.5,
+      glove: null,
+      shoe: '#3a2d6d',
+      shoeTrim: '#e5e5ea',
+      skin: '#f2d3bd',
+      hair: '#e2e8f0',
+      hairHighlight: '#ffffff',
+      hairStyle: 'killua',
+      accessory: 'none'
+    },
+    {
+      id: 'saitamu',
+      name: 'SAITAMU',
+      sub: 'PAHLAWAN BOTAK',
+      price: 50,
+      jacket: '#f9c74f',
+      jacketBack: '#d9a42e',
+      shirt: '#f9c74f',
+      pants: '#f9c74f',
+      pantsBack: '#d9a42e',
+      trim: '#1b1b22',
+      scarf: '#f1faee',
+      scarfWidth: 14.5, // Jubah putih pahlawan!
+      glove: '#e63946',
+      shoe: '#e63946',
+      shoeTrim: '#f9c74f',
+      skin: '#f0c4a2',
+      hair: '#f0c4a2',
+      hairHighlight: '#ffffff',
+      hairStyle: 'bald',
+      accessory: 'cape'
+    }
+  ];
+
+  let coins = 0;
+  let unlockedSkinIds = ['noir'];
+  let activeSkinId = 'noir';
+  let activeSkin = HERO_SKINS[0];
+
   let stageSelectIndex = 0; // 0..4 = fixed theme, 5 = random per round
   let activeStage = STAGE_THEMES[0];
   let ambientMotes = [];
@@ -138,6 +428,7 @@
   const STATE = {
     TITLE: 'title',
     PLAYING: 'playing',
+    PAUSED: 'paused',
     ENDED: 'ended'
   };
 
@@ -149,6 +440,8 @@
   let totalHits = 0;
   let perfectHits = 0;
   let hasTriedFullscreen = false;
+  let koAttacker = null;
+  let trackChangedWhilePaused = false;
 
   // Timing & Feedback
   let hitstopTimer = 0;
@@ -406,6 +699,191 @@
     bpmReadoutEl.textContent = `${info.bpm} BPM`;
     btnAutoBpm.textContent = info.autoBpm ? 'AUTO BPM: AKTIF' : 'AUTO BPM: MANUAL';
     btnAutoBpm.classList.toggle('is-armed', info.autoBpm);
+
+    settingsTrackName.textContent = info.title;
+    settingsBpmReadout.textContent = `${info.bpm} BPM`;
+    btnSettingsAuto.textContent = info.autoBpm ? 'AUTO BPM: AKTIF' : 'AUTO BPM: MANUAL';
+    btnSettingsAuto.classList.toggle('is-armed', info.autoBpm);
+  }
+
+  function syncHudMode() {
+    const inCombat = gameState === STATE.PLAYING || gameState === STATE.PAUSED;
+    btnPause.classList.toggle('is-hidden', !inCombat);
+    btnSettings.classList.toggle('is-hidden', inCombat);
+  }
+
+  function initEconomyAndSkins() {
+    try {
+      const savedCoins = parseInt(localStorage.getItem(COINS_STORAGE_KEY) || '0', 10);
+      if (Number.isFinite(savedCoins) && savedCoins >= 0) {
+        coins = savedCoins;
+      }
+
+      const savedUnlocked = JSON.parse(localStorage.getItem(UNLOCKED_SKINS_KEY) || '["noir"]');
+      if (Array.isArray(savedUnlocked)) {
+        unlockedSkinIds = Array.from(new Set(['noir', ...savedUnlocked]));
+      }
+
+      const savedActive = localStorage.getItem(ACTIVE_SKIN_KEY) || 'noir';
+      if (unlockedSkinIds.includes(savedActive) && HERO_SKINS.some((s) => s.id === savedActive)) {
+        activeSkinId = savedActive;
+      }
+    } catch (_) {}
+
+    activeSkin = HERO_SKINS.find((s) => s.id === activeSkinId) || HERO_SKINS[0];
+    syncCoinAndSkinUI();
+  }
+
+  function saveEconomy() {
+    try {
+      localStorage.setItem(COINS_STORAGE_KEY, String(coins));
+      localStorage.setItem(UNLOCKED_SKINS_KEY, JSON.stringify(unlockedSkinIds));
+      localStorage.setItem(ACTIVE_SKIN_KEY, activeSkinId);
+    } catch (_) {}
+  }
+
+  function syncCoinAndSkinUI() {
+    titleCoinCountEl.textContent = coins.toLocaleString('id-ID');
+    modalCoinCountEl.textContent = coins.toLocaleString('id-ID');
+    titleSkinReadout.textContent = `SKIN: ${activeSkin.name}`;
+  }
+
+  function addCoins(amount, x, y) {
+    if (amount <= 0) return;
+    coins += amount;
+    saveEconomy();
+    syncCoinAndSkinUI();
+    audio.playSfx('coin');
+    addCallout(x, y - 62, `+${amount} KOIN`, COLORS.gold);
+  }
+
+  function openSkinsModal() {
+    syncCoinAndSkinUI();
+    renderSkinGrid();
+    modalSkins.classList.add('is-active');
+  }
+
+  function closeSkinsModal() {
+    modalSkins.classList.remove('is-active');
+  }
+
+  function handleSkinSelect(skin) {
+    const unlocked = unlockedSkinIds.includes(skin.id);
+    if (unlocked) {
+      activeSkinId = skin.id;
+      activeSkin = skin;
+      saveEconomy();
+      syncCoinAndSkinUI();
+      renderSkinGrid();
+      showToast(`SKIN DIPASANG: ${skin.name}`);
+      return;
+    }
+
+    if (coins >= skin.price) {
+      coins -= skin.price;
+      unlockedSkinIds.push(skin.id);
+      activeSkinId = skin.id;
+      activeSkin = skin;
+      saveEconomy();
+      syncCoinAndSkinUI();
+      renderSkinGrid();
+      audio.ensureContext();
+      audio.playSfx('unlock');
+      showToast(`TERBUKA & TERPASANG: ${skin.name}`);
+    } else {
+      const need = skin.price - coins;
+      showToast(`KOIN KURANG ${need} LAGI`);
+    }
+  }
+
+  function renderSkinGrid() {
+    skinGridEl.innerHTML = '';
+    for (const skin of HERO_SKINS) {
+      const unlocked = unlockedSkinIds.includes(skin.id);
+      const equipped = activeSkinId === skin.id;
+
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `skin-card${equipped ? ' is-equipped' : ''}${!unlocked ? ' is-locked' : ''}`;
+
+      const preview = document.createElement('canvas');
+      preview.width = 128;
+      preview.height = 152;
+      preview.className = 'skin-preview-canvas';
+      drawSkinPreview(preview, skin);
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'skin-name';
+      nameEl.textContent = skin.name;
+
+      const subEl = document.createElement('span');
+      subEl.className = 'skin-sub';
+      subEl.textContent = skin.sub;
+
+      const statusEl = document.createElement('span');
+      statusEl.className = 'skin-status';
+      if (equipped) {
+        statusEl.textContent = 'TERPASANG';
+      } else if (unlocked) {
+        statusEl.textContent = 'PAKAI';
+      } else {
+        statusEl.textContent = `BELI ${skin.price} KOIN`;
+      }
+
+      card.appendChild(preview);
+      card.appendChild(nameEl);
+      card.appendChild(subEl);
+      card.appendChild(statusEl);
+      card.addEventListener('click', (e) => {
+        e.stopPropagation();
+        handleSkinSelect(skin);
+      });
+      skinGridEl.appendChild(card);
+    }
+  }
+
+  function syncSettingsUI() {
+    const mPct = Math.round(audio.musicVolume * 100);
+    const sPct = Math.round(audio.sfxVolume * 100);
+    rangeMusicVol.value = String(mPct);
+    rangeSfxVol.value = String(sPct);
+    valMusicVol.textContent = `${mPct}%`;
+    valSfxVol.textContent = `${sPct}%`;
+  }
+
+  function openSettingsModal(isPauseMode) {
+    syncSettingsUI();
+    if (isPauseMode && gameState === STATE.PLAYING) {
+      gameState = STATE.PAUSED;
+      audio.pause();
+      trackChangedWhilePaused = false;
+      settingsKickerEl.textContent = 'PERMAINAN DIJEDA';
+      settingsTitleEl.textContent = 'JEDA';
+      pauseNavActions.classList.remove('is-hidden');
+      btnCloseSettings.classList.add('is-hidden');
+      syncHudMode();
+    } else {
+      settingsKickerEl.textContent = 'AUDIO & MUSIK';
+      settingsTitleEl.textContent = 'PENGATURAN';
+      pauseNavActions.classList.add('is-hidden');
+      btnCloseSettings.classList.remove('is-hidden');
+    }
+    modalSettings.classList.add('is-active');
+  }
+
+  async function closeSettingsModal() {
+    modalSettings.classList.remove('is-active');
+    if (gameState === STATE.PAUSED) {
+      if (trackChangedWhilePaused) {
+        trackChangedWhilePaused = false;
+        await startGame();
+        return;
+      }
+      gameState = STATE.PLAYING;
+      lastFrameMs = performance.now();
+      syncHudMode();
+      await audio.resume();
+    }
   }
 
   // Mulai / Ulangi Gameplay
@@ -414,6 +892,10 @@
       hasTriedFullscreen = true;
       tryRequestFullscreen();
     }
+
+    closeSkinsModal();
+    modalSettings.classList.remove('is-active');
+    trackChangedWhilePaused = false;
 
     if (stageSelectIndex >= STAGE_THEMES.length) {
       activeStage = STAGE_THEMES[Math.floor(Math.random() * STAGE_THEMES.length)];
@@ -435,6 +917,7 @@
     beatPulse = 1;
     songTime = 0;
     currentBeat = 0;
+    koAttacker = null;
 
     fighter.dir = 1;
     fighter.pose = 'idle';
@@ -459,6 +942,7 @@
     updateHud();
 
     gameState = STATE.PLAYING;
+    syncHudMode();
     if (friendTarget > 0) {
       targetBannerEl.classList.remove('is-hidden');
     }
@@ -470,12 +954,22 @@
 
   function returnToTitle() {
     audio.stop();
+    modalSettings.classList.remove('is-active');
+    closeSkinsModal();
+    trackChangedWhilePaused = false;
+    koAttacker = null;
     gameState = STATE.TITLE;
+    syncHudMode();
     enemies = [];
     knockedEnemies = [];
     smears = [];
     particles = [];
     floatingCallouts = [];
+    fighter.pose = 'idle';
+    fighter.lungeX = 0;
+    fighter.lungeY = 0;
+    fighter.targetLungeX = 0;
+    fighter.targetLungeY = 0;
     progressFillEl.style.width = '0%';
     targetBannerEl.classList.add('is-hidden');
     screenEnd.classList.remove('is-active', 'is-victory', 'is-defeat');
@@ -494,18 +988,33 @@
     return 'C';
   }
 
-  function finishGame(mode) {
+  function finishGame(mode, attacker = null) {
     if (gameState !== STATE.PLAYING) return;
     gameState = STATE.ENDED;
     endMode = mode;
     audio.stop();
+    syncHudMode();
 
     if (mode === 'defeat') {
       audio.playSfx('ko');
-      redFlashAlpha = 0.55;
-      triggerShake(0.28, 14);
+      redFlashAlpha = 0.6;
+      triggerShake(0.32, 16);
       fighter.pose = 'ko';
       fighter.koTimer = 0.6;
+
+      if (attacker) {
+        koAttacker = attacker;
+        attacker.isAttacking = true;
+        attacker.attackTimer = 0;
+        attacker.attackPose = attacker.tier === 'heavy' ? 'smash' : attacker.tier === 'brawler' ? 'hook' : 'kick';
+        fighter.dir = attacker.side;
+        fighter.targetLungeX = -attacker.side * 28;
+
+        const { cx, fighterY } = getAnchorMetrics();
+        spawnMotionSmear(cx + attacker.side * 16, fighterY - 40, -attacker.side, 'jab');
+        spawnImpactBurst(cx, fighterY - 38, -attacker.side, COLORS.crimson, 20);
+      }
+
       endKickerEl.textContent = 'SATU PUKULAN MENENTUKAN';
       endTitleEl.textContent = 'TERJATUH';
       screenEnd.classList.add('is-defeat');
@@ -535,12 +1044,12 @@
       endTargetStatusEl.classList.add('is-hidden');
     }
 
-    // Beri jeda visual dramatis singkat saat KO agar impact terasa
+    // Beri jeda visual dramatis agar animasi serangan musuh & KO terlihat jelas
     window.setTimeout(() => {
       if (gameState === STATE.ENDED) {
         screenEnd.classList.add('is-active');
       }
-    }, mode === 'defeat' ? 360 : 220);
+    }, mode === 'defeat' ? 420 : 220);
   }
 
   function updateHud() {
@@ -702,6 +1211,13 @@
             : COLORS.ivory;
       spawnImpactBurst(impactX, impactY, dir, sparkColor, enemy.tier === 'heavy' ? 22 : 14);
 
+      // Hadiah Coin: musuh 2x hit = +1 coin, musuh 3x hit = +2 coin
+      if (enemy.tier === 'brawler') {
+        addCoins(1, impactX, impactY);
+      } else if (enemy.tier === 'heavy') {
+        addCoins(2, impactX, impactY);
+      }
+
       const idx = enemies.indexOf(enemy);
       if (idx !== -1) enemies.splice(idx, 1);
 
@@ -741,12 +1257,12 @@
   }
 
   function executeWhiff(beatNow, dir, cx, fighterY, strikeDist) {
-    // Cek momen kritis: jika ada musuh tepat di depan pemain saat salah pukul, langsung KO!
+    // Cek momen kritis: jika ada musuh tepat di depan pemain saat salah pukul, musuh langsung menyerang -> KO!
     for (const enemy of enemies) {
       const b = getEnemyBeatsFromRing(enemy, beatNow);
       if (b <= 0.34) {
         fighter.dir = enemy.side;
-        finishGame('defeat');
+        finishGame('defeat', enemy);
         return;
       }
     }
@@ -870,6 +1386,10 @@
   }
 
   function updateSimulation(dt) {
+    if (gameState === STATE.PAUSED) {
+      return;
+    }
+
     const audioData = audio.getAudioData();
     bassEnergy = audioData.bass;
     midEnergy = audioData.mid;
@@ -941,16 +1461,18 @@
     if (gameState === STATE.PLAYING) {
       scheduleWaves(currentBeat, beatDur, audioData.duration);
 
-      // Cek musuh yang menembus zona pukul -> One-Hit KO
+      // Cek musuh yang menembus zona pukul -> musuh menyerang & One-Hit KO
       for (const enemy of enemies) {
         enemy.hitFlash = Math.max(0, enemy.hitFlash - dt * 6);
         const beatsFromRing = getEnemyBeatsFromRing(enemy, currentBeat);
         if (beatsFromRing <= -0.44) {
           fighter.dir = enemy.side;
-          finishGame('defeat');
+          finishGame('defeat', enemy);
           break;
         }
       }
+    } else if (gameState === STATE.ENDED && koAttacker) {
+      koAttacker.attackTimer = Math.min(0.4, (koAttacker.attackTimer || 0) + dt);
     }
 
     // Update knocked enemies
@@ -1494,28 +2016,32 @@
     }
   }
 
-  function drawCrimsonScarf() {
+  function drawCrimsonScarf(targetCtx = ctx, skin = activeSkin) {
     if (scarf.length < 2) return;
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
+    targetCtx.save();
+    targetCtx.lineCap = 'round';
+    targetCtx.lineJoin = 'round';
 
-    // Gambar pita syal meruncing di bagian ujung
+    const baseWidth = skin.scarfWidth || 9.5;
+    const isCape = skin.accessory === 'cape';
+
     for (let i = 0; i < scarf.length - 1; i++) {
       const a = scarf[i];
       const b = scarf[i + 1];
       const t = i / (scarf.length - 1);
-      ctx.strokeStyle = COLORS.crimson;
-      ctx.lineWidth = Math.max(2, 9.5 * (1 - t * 0.68));
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
+      targetCtx.strokeStyle = skin.scarf || COLORS.crimson;
+      targetCtx.lineWidth = isCape
+        ? Math.max(6, baseWidth * (0.85 + t * 0.45))
+        : Math.max(2, baseWidth * (1 - t * 0.68));
+      targetCtx.beginPath();
+      targetCtx.moveTo(a.x, a.y);
+      targetCtx.lineTo(b.x, b.y);
+      targetCtx.stroke();
     }
-    ctx.restore();
+    targetCtx.restore();
   }
 
-  function drawCapsuleLimb(p1, p2, w1, w2, fill, outline) {
+  function drawCapsuleLimb(p1, p2, w1, w2, fill, outline, targetCtx = ctx) {
     const dx = p2.x - p1.x;
     const dy = p2.y - p1.y;
     const len = Math.hypot(dx, dy) || 1;
@@ -1524,106 +2050,205 @@
     const r1 = w1 * 0.5;
     const r2 = w2 * 0.5;
 
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.moveTo(p1.x + nx * r1, p1.y + ny * r1);
-    ctx.lineTo(p2.x + nx * r2, p2.y + ny * r2);
-    ctx.arc(p2.x, p2.y, r2, Math.atan2(ny, nx), Math.atan2(-ny, -nx));
-    ctx.lineTo(p1.x - nx * r1, p1.y - ny * r1);
-    ctx.arc(p1.x, p1.y, r1, Math.atan2(-ny, -nx), Math.atan2(ny, nx));
-    ctx.closePath();
-    ctx.fill();
+    targetCtx.fillStyle = fill;
+    targetCtx.beginPath();
+    targetCtx.moveTo(p1.x + nx * r1, p1.y + ny * r1);
+    targetCtx.lineTo(p2.x + nx * r2, p2.y + ny * r2);
+    targetCtx.arc(p2.x, p2.y, r2, Math.atan2(ny, nx), Math.atan2(-ny, -nx));
+    targetCtx.lineTo(p1.x - nx * r1, p1.y - ny * r1);
+    targetCtx.arc(p1.x, p1.y, r1, Math.atan2(-ny, -nx), Math.atan2(ny, nx));
+    targetCtx.closePath();
+    targetCtx.fill();
     if (outline) {
-      ctx.strokeStyle = outline;
-      ctx.lineWidth = 1.15;
-      ctx.stroke();
+      targetCtx.strokeStyle = outline;
+      targetCtx.lineWidth = 1.15;
+      targetCtx.stroke();
     }
   }
 
-  function drawStyledHead(cx, cy, r, d, opts) {
+  function drawStyledHead(cx, cy, r, d, opts, targetCtx = ctx) {
     const {
       skin,
       hairColor,
       hairHighlight,
       hairStyle,
-      mood, // 'focus' | 'fierce' | 'shocked' | 'ko' | 'boss'
+      mood,
       shades,
       beard,
       crown,
+      accessory,
       outline
     } = opts;
 
     // Leher
-    ctx.fillStyle = skin;
-    ctx.fillRect(cx - 3.2, cy + r * 0.6, 6.4, 5.5);
+    targetCtx.fillStyle = skin;
+    targetCtx.fillRect(cx - 3.2, cy + r * 0.6, 6.4, 5.5);
 
     // Kepala
-    ctx.fillStyle = skin;
-    ctx.strokeStyle = outline || '#111013';
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    targetCtx.fillStyle = skin;
+    targetCtx.strokeStyle = outline || '#111013';
+    targetCtx.lineWidth = 1.3;
+    targetCtx.beginPath();
+    targetCtx.arc(cx, cy, r, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.stroke();
 
     // Telinga di sisi belakang kepala
-    ctx.fillStyle = skin;
-    ctx.beginPath();
-    ctx.arc(cx - d * (r * 0.78), cy + 1.2, 2.5, 0, Math.PI * 2);
-    ctx.fill();
+    targetCtx.fillStyle = skin;
+    targetCtx.beginPath();
+    targetCtx.arc(cx - d * (r * 0.78), cy + 1.2, 2.5, 0, Math.PI * 2);
+    targetCtx.fill();
 
-    // Rambut
-    ctx.fillStyle = hairColor;
-    if (hairStyle === 'pomp') {
-      ctx.beginPath();
-      ctx.moveTo(cx - d * r * 0.95, cy - 1);
-      ctx.quadraticCurveTo(cx - d * r * 1.05, cy - r * 1.45, cx + d * r * 0.35, cy - r * 1.42);
-      ctx.quadraticCurveTo(cx + d * r * 1.15, cy - r * 1.1, cx + d * r * 0.72, cy - r * 0.48);
-      ctx.quadraticCurveTo(cx, cy - r * 0.7, cx - d * r * 0.55, cy - 0.5);
-      ctx.closePath();
-      ctx.fill();
+    // Rambut sesuai gaya karakter
+    targetCtx.fillStyle = hairColor;
+    if (hairStyle === 'bald') {
+      // Kilau kepala botak Saitama
+      targetCtx.strokeStyle = '#ffffff';
+      targetCtx.lineWidth = 1.6;
+      targetCtx.lineCap = 'round';
+      targetCtx.beginPath();
+      targetCtx.arc(cx + d * 1.5, cy - 1.5, r * 0.65, -Math.PI * 0.72, -Math.PI * 0.25);
+      targetCtx.stroke();
+    } else if (hairStyle === 'pomp' || hairStyle === 'kungfu') {
+      targetCtx.beginPath();
+      targetCtx.moveTo(cx - d * r * 0.95, cy - 1);
+      targetCtx.quadraticCurveTo(cx - d * r * 1.05, cy - r * 1.45, cx + d * r * 0.35, cy - r * 1.42);
+      targetCtx.quadraticCurveTo(cx + d * r * 1.15, cy - r * 1.1, cx + d * r * 0.72, cy - r * 0.48);
+      targetCtx.quadraticCurveTo(cx, cy - r * 0.7, cx - d * r * 0.55, cy - 0.5);
+      targetCtx.closePath();
+      targetCtx.fill();
       if (hairHighlight) {
-        ctx.strokeStyle = hairHighlight;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.moveTo(cx - d * r * 0.45, cy - r * 1.08);
-        ctx.quadraticCurveTo(cx + d * r * 0.2, cy - r * 1.24, cx + d * r * 0.65, cy - r * 0.92);
-        ctx.stroke();
+        targetCtx.strokeStyle = hairHighlight;
+        targetCtx.lineWidth = 1.4;
+        targetCtx.beginPath();
+        targetCtx.moveTo(cx - d * r * 0.45, cy - r * 1.08);
+        targetCtx.quadraticCurveTo(cx + d * r * 0.2, cy - r * 1.24, cx + d * r * 0.65, cy - r * 0.92);
+        targetCtx.stroke();
       }
-    } else if (hairStyle === 'spiky') {
-      ctx.beginPath();
-      ctx.moveTo(cx - d * r * 0.95, cy);
-      ctx.lineTo(cx - d * r * 1.1, cy - r * 0.9);
-      ctx.lineTo(cx - d * r * 0.45, cy - r * 0.75);
-      ctx.lineTo(cx - d * r * 0.3, cy - r * 1.45);
-      ctx.lineTo(cx + d * r * 0.15, cy - r * 0.85);
-      ctx.lineTo(cx + d * r * 0.6, cy - r * 1.35);
-      ctx.lineTo(cx + d * r * 0.78, cy - r * 0.55);
-      ctx.quadraticCurveTo(cx, cy - r * 0.65, cx - d * r * 0.55, cy);
-      ctx.closePath();
-      ctx.fill();
+    } else if (hairStyle === 'parted') {
+      // Rambut belah rapi Nanami
+      targetCtx.beginPath();
+      targetCtx.moveTo(cx - d * r * 0.95, cy);
+      targetCtx.quadraticCurveTo(cx - d * r * 0.9, cy - r * 1.32, cx + d * r * 0.4, cy - r * 1.25);
+      targetCtx.quadraticCurveTo(cx + d * r * 1.0, cy - r * 0.95, cx + d * r * 0.8, cy - r * 0.42);
+      targetCtx.lineTo(cx + d * r * 0.15, cy - r * 0.65);
+      targetCtx.lineTo(cx - d * r * 0.4, cy - r * 0.35);
+      targetCtx.closePath();
+      targetCtx.fill();
+    } else if (hairStyle === 'naruto' || hairStyle === 'spiky' || hairStyle === 'yuji' || hairStyle === 'killua') {
+      // Undercut gelap khusus Itadori
+      if (hairStyle === 'yuji') {
+        targetCtx.fillStyle = '#1d1b24';
+        targetCtx.beginPath();
+        targetCtx.arc(cx - d * 2, cy, r * 0.98, Math.PI * 0.75, Math.PI * 1.5);
+        targetCtx.fill();
+        targetCtx.fillStyle = hairColor;
+      }
+      const mult = hairStyle === 'killua' ? 1.15 : 1.0;
+      targetCtx.beginPath();
+      targetCtx.moveTo(cx - d * r * 0.95, cy);
+      targetCtx.lineTo(cx - d * r * 1.22 * mult, cy - r * 0.88);
+      targetCtx.lineTo(cx - d * r * 0.55, cy - r * 0.72);
+      targetCtx.lineTo(cx - d * r * 0.35, cy - r * 1.52 * mult);
+      targetCtx.lineTo(cx + d * r * 0.12, cy - r * 0.85);
+      targetCtx.lineTo(cx + d * r * 0.65, cy - r * 1.42 * mult);
+      targetCtx.lineTo(cx + d * r * 0.88, cy - r * 0.52);
+      targetCtx.quadraticCurveTo(cx, cy - r * 0.65, cx - d * r * 0.55, cy);
+      targetCtx.closePath();
+      targetCtx.fill();
+    } else if (hairStyle === 'goku') {
+      // Rambut jabrik khas Goku
+      targetCtx.beginPath();
+      targetCtx.moveTo(cx - d * r * 0.95, cy + 1);
+      targetCtx.lineTo(cx - d * r * 1.55, cy - r * 0.45);
+      targetCtx.lineTo(cx - d * r * 0.85, cy - r * 0.65);
+      targetCtx.lineTo(cx - d * r * 1.25, cy - r * 1.35);
+      targetCtx.lineTo(cx - d * r * 0.35, cy - r * 0.95);
+      targetCtx.lineTo(cx - d * r * 0.1, cy - r * 1.75);
+      targetCtx.lineTo(cx + d * r * 0.35, cy - r * 0.95);
+      targetCtx.lineTo(cx + d * r * 0.95, cy - r * 1.25);
+      targetCtx.lineTo(cx + d * r * 0.75, cy - r * 0.5);
+      targetCtx.closePath();
+      targetCtx.fill();
+    } else if (hairStyle === 'gon') {
+      // Rambut menjulang tinggi Gon berujung hijau
+      targetCtx.beginPath();
+      targetCtx.moveTo(cx - d * r * 0.85, cy - r * 0.2);
+      targetCtx.lineTo(cx - d * r * 0.95, cy - r * 1.6);
+      targetCtx.lineTo(cx - d * r * 0.35, cy - r * 1.35);
+      targetCtx.lineTo(cx, cy - r * 2.15);
+      targetCtx.lineTo(cx + d * r * 0.4, cy - r * 1.35);
+      targetCtx.lineTo(cx + d * r * 0.85, cy - r * 1.45);
+      targetCtx.lineTo(cx + d * r * 0.7, cy - r * 0.45);
+      targetCtx.closePath();
+      targetCtx.fill();
+      if (hairHighlight) {
+        targetCtx.fillStyle = hairHighlight;
+        targetCtx.beginPath();
+        targetCtx.moveTo(cx - 3.5, cy - r * 1.55);
+        targetCtx.lineTo(cx, cy - r * 2.15);
+        targetCtx.lineTo(cx + 3.5, cy - r * 1.55);
+        targetCtx.closePath();
+        targetCtx.fill();
+      }
+    } else if (hairStyle === 'messy') {
+      targetCtx.beginPath();
+      targetCtx.arc(cx - d * 0.8, cy - 2, r * 1.04, Math.PI * 0.85, Math.PI * 2.08);
+      targetCtx.lineTo(cx + d * r * 0.65, cy - r * 0.4);
+      targetCtx.lineTo(cx - d * r * 0.7, cy + 1);
+      targetCtx.closePath();
+      targetCtx.fill();
     } else if (hairStyle === 'mohawk') {
-      ctx.beginPath();
-      ctx.moveTo(cx - d * r * 0.45, cy - r * 0.55);
-      ctx.lineTo(cx - d * r * 0.6, cy - r * 1.65);
-      ctx.lineTo(cx + d * r * 0.15, cy - r * 1.55);
-      ctx.lineTo(cx + d * r * 0.5, cy - r * 0.55);
-      ctx.closePath();
-      ctx.fill();
+      targetCtx.beginPath();
+      targetCtx.moveTo(cx - d * r * 0.45, cy - r * 0.55);
+      targetCtx.lineTo(cx - d * r * 0.6, cy - r * 1.65);
+      targetCtx.lineTo(cx + d * r * 0.15, cy - r * 1.55);
+      targetCtx.lineTo(cx + d * r * 0.5, cy - r * 0.55);
+      targetCtx.closePath();
+      targetCtx.fill();
     } else if (hairStyle === 'bob') {
-      ctx.beginPath();
-      ctx.arc(cx - d * 1.2, cy - 1.5, r * 1.06, Math.PI * 0.85, Math.PI * 2.05);
-      ctx.lineTo(cx - d * r * 0.95, cy + r * 0.45);
-      ctx.closePath();
-      ctx.fill();
+      targetCtx.beginPath();
+      targetCtx.arc(cx - d * 1.2, cy - 1.5, r * 1.06, Math.PI * 0.85, Math.PI * 2.05);
+      targetCtx.lineTo(cx - d * r * 0.95, cy + r * 0.45);
+      targetCtx.closePath();
+      targetCtx.fill();
     } else if (hairStyle === 'mane') {
-      ctx.beginPath();
-      ctx.moveTo(cx - d * r * 1.1, cy + r * 0.5);
-      ctx.quadraticCurveTo(cx - d * r * 1.3, cy - r * 1.3, cx + d * r * 0.3, cy - r * 1.25);
-      ctx.quadraticCurveTo(cx + d * r * 0.95, cy - r * 0.9, cx + d * r * 0.75, cy - r * 0.45);
-      ctx.quadraticCurveTo(cx - d * r * 0.25, cy - r * 0.55, cx - d * r * 0.65, cy + r * 0.45);
-      ctx.closePath();
-      ctx.fill();
+      targetCtx.beginPath();
+      targetCtx.moveTo(cx - d * r * 1.1, cy + r * 0.5);
+      targetCtx.quadraticCurveTo(cx - d * r * 1.3, cy - r * 1.3, cx + d * r * 0.3, cy - r * 1.25);
+      targetCtx.quadraticCurveTo(cx + d * r * 0.95, cy - r * 0.9, cx + d * r * 0.75, cy - r * 0.45);
+      targetCtx.quadraticCurveTo(cx - d * r * 0.25, cy - r * 0.55, cx - d * r * 0.65, cy + r * 0.45);
+      targetCtx.closePath();
+      targetCtx.fill();
+    }
+
+    // Ikat kepala shinobi Naruton
+    if (accessory === 'headband') {
+      targetCtx.fillStyle = '#343a40';
+      targetCtx.fillRect(cx - r * 0.95, cy - r * 0.68, r * 1.9, 3.6);
+      targetCtx.fillStyle = '#ced4da';
+      targetCtx.fillRect(cx + d * 1.5 - 3.5, cy - r * 0.7, 7, 4);
+    }
+
+    // Topi jerami Luffin
+    if (accessory === 'strawhat') {
+      targetCtx.fillStyle = '#f4d35e';
+      targetCtx.strokeStyle = '#9b6a18';
+      targetCtx.lineWidth = 1;
+      targetCtx.beginPath();
+      targetCtx.arc(cx, cy - r * 0.52, r * 0.92, Math.PI, 0);
+      targetCtx.closePath();
+      targetCtx.fill();
+      targetCtx.stroke();
+      // Pita merah topi jerami
+      targetCtx.fillStyle = '#e63946';
+      targetCtx.fillRect(cx - r * 0.9, cy - r * 0.68, r * 1.8, 2.6);
+      // Pinggiran lebar topi jerami
+      targetCtx.fillStyle = '#f4d35e';
+      targetCtx.beginPath();
+      targetCtx.ellipse(cx + d * 0.8, cy - r * 0.48, r * 1.55, 3.1, d * -0.08, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.stroke();
     }
 
     // Wajah menghadap arah d
@@ -1632,151 +2257,192 @@
     const eyeY = cy - 1.0;
 
     if (shades) {
-      ctx.fillStyle = '#121016';
-      ctx.strokeStyle = COLORS.gold;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.roundRect
-        ? ctx.roundRect(Math.min(eyeX1, eyeX2) - 2.6, eyeY - 2.8, Math.abs(eyeX2 - eyeX1) + 5.2, 5.2, 1.4)
-        : ctx.rect(Math.min(eyeX1, eyeX2) - 2.6, eyeY - 2.8, Math.abs(eyeX2 - eyeX1) + 5.2, 5.2);
-      ctx.fill();
-      ctx.stroke();
-      // Kilau lensa
-      ctx.strokeStyle = 'rgba(241, 250, 238, 0.55)';
-      ctx.beginPath();
-      ctx.moveTo(eyeX1 - 1, eyeY - 1.5);
-      ctx.lineTo(eyeX1 + 1.5, eyeY + 1.2);
-      ctx.stroke();
+      targetCtx.fillStyle = '#121016';
+      targetCtx.strokeStyle = COLORS.gold;
+      targetCtx.lineWidth = 1;
+      targetCtx.beginPath();
+      targetCtx.roundRect
+        ? targetCtx.roundRect(Math.min(eyeX1, eyeX2) - 2.6, eyeY - 2.8, Math.abs(eyeX2 - eyeX1) + 5.2, 5.2, 1.4)
+        : targetCtx.rect(Math.min(eyeX1, eyeX2) - 2.6, eyeY - 2.8, Math.abs(eyeX2 - eyeX1) + 5.2, 5.2);
+      targetCtx.fill();
+      targetCtx.stroke();
+      targetCtx.strokeStyle = 'rgba(241, 250, 238, 0.55)';
+      targetCtx.beginPath();
+      targetCtx.moveTo(eyeX1 - 1, eyeY - 1.5);
+      targetCtx.lineTo(eyeX1 + 1.5, eyeY + 1.2);
+      targetCtx.stroke();
     } else if (mood === 'ko') {
-      ctx.strokeStyle = '#18141c';
-      ctx.lineWidth = 1.3;
-      ctx.beginPath();
-      ctx.moveTo(eyeX1 - 1.5, eyeY - 1.5);
-      ctx.lineTo(eyeX1 + 1.5, eyeY + 1.5);
-      ctx.moveTo(eyeX1 + 1.5, eyeY - 1.5);
-      ctx.lineTo(eyeX1 - 1.5, eyeY + 1.5);
-      ctx.moveTo(eyeX2 - 1.5, eyeY - 1.5);
-      ctx.lineTo(eyeX2 + 1.5, eyeY + 1.5);
-      ctx.moveTo(eyeX2 + 1.5, eyeY - 1.5);
-      ctx.lineTo(eyeX2 - 1.5, eyeY + 1.5);
-      ctx.stroke();
+      targetCtx.strokeStyle = '#18141c';
+      targetCtx.lineWidth = 1.3;
+      targetCtx.beginPath();
+      targetCtx.moveTo(eyeX1 - 1.5, eyeY - 1.5);
+      targetCtx.lineTo(eyeX1 + 1.5, eyeY + 1.5);
+      targetCtx.moveTo(eyeX1 + 1.5, eyeY - 1.5);
+      targetCtx.lineTo(eyeX1 - 1.5, eyeY + 1.5);
+      targetCtx.moveTo(eyeX2 - 1.5, eyeY - 1.5);
+      targetCtx.lineTo(eyeX2 + 1.5, eyeY + 1.5);
+      targetCtx.moveTo(eyeX2 + 1.5, eyeY - 1.5);
+      targetCtx.lineTo(eyeX2 - 1.5, eyeY + 1.5);
+      targetCtx.stroke();
     } else {
       const eyeR = mood === 'shocked' ? 2.3 : 1.85;
-      ctx.fillStyle = mood === 'boss' ? '#ffd166' : '#ffffff';
-      ctx.beginPath();
-      ctx.arc(eyeX1, eyeY, eyeR, 0, Math.PI * 2);
-      ctx.arc(eyeX2, eyeY, eyeR * 0.88, 0, Math.PI * 2);
-      ctx.fill();
+      targetCtx.fillStyle = mood === 'boss' ? '#ffd166' : '#ffffff';
+      targetCtx.beginPath();
+      targetCtx.arc(eyeX1, eyeY, eyeR, 0, Math.PI * 2);
+      targetCtx.arc(eyeX2, eyeY, eyeR * 0.88, 0, Math.PI * 2);
+      targetCtx.fill();
 
-      ctx.fillStyle = mood === 'boss' ? '#b51d2b' : '#14121a';
-      ctx.beginPath();
-      ctx.arc(eyeX1 + d * 0.45, eyeY, eyeR * 0.52, 0, Math.PI * 2);
-      ctx.arc(eyeX2 + d * 0.45, eyeY, eyeR * 0.48, 0, Math.PI * 2);
-      ctx.fill();
+      targetCtx.fillStyle = mood === 'boss' ? '#b51d2b' : '#14121a';
+      targetCtx.beginPath();
+      targetCtx.arc(eyeX1 + d * 0.45, eyeY, eyeR * 0.52, 0, Math.PI * 2);
+      targetCtx.arc(eyeX2 + d * 0.45, eyeY, eyeR * 0.48, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      // Kacamata hijau-emas Nanamo
+      if (accessory === 'nanamiGlasses') {
+        targetCtx.fillStyle = 'rgba(82, 183, 136, 0.38)';
+        targetCtx.strokeStyle = COLORS.gold;
+        targetCtx.lineWidth = 1;
+        targetCtx.beginPath();
+        targetCtx.arc(eyeX1, eyeY, 2.7, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.stroke();
+        targetCtx.beginPath();
+        targetCtx.arc(eyeX2, eyeY, 2.4, 0, Math.PI * 2);
+        targetCtx.fill();
+        targetCtx.stroke();
+      }
 
       // Alis ekspresif
-      ctx.strokeStyle = '#141218';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
+      targetCtx.strokeStyle = '#141218';
+      targetCtx.lineWidth = 1.4;
+      targetCtx.beginPath();
       if (mood === 'fierce' || mood === 'boss') {
-        ctx.moveTo(eyeX1 - d * 2, eyeY - 3.6);
-        ctx.lineTo(eyeX1 + d * 2.2, eyeY - 2.3);
-        ctx.moveTo(eyeX2 - d * 1.5, eyeY - 2.3);
-        ctx.lineTo(eyeX2 + d * 2, eyeY - 3.4);
+        targetCtx.moveTo(eyeX1 - d * 2, eyeY - 3.6);
+        targetCtx.lineTo(eyeX1 + d * 2.2, eyeY - 2.3);
+        targetCtx.moveTo(eyeX2 - d * 1.5, eyeY - 2.3);
+        targetCtx.lineTo(eyeX2 + d * 2, eyeY - 3.4);
       } else if (mood === 'shocked') {
-        ctx.moveTo(eyeX1 - 2, eyeY - 4);
-        ctx.lineTo(eyeX1 + 2, eyeY - 4.6);
-        ctx.moveTo(eyeX2 - 1.8, eyeY - 4.6);
-        ctx.lineTo(eyeX2 + 1.8, eyeY - 4);
+        targetCtx.moveTo(eyeX1 - 2, eyeY - 4);
+        targetCtx.lineTo(eyeX1 + 2, eyeY - 4.6);
+        targetCtx.moveTo(eyeX2 - 1.8, eyeY - 4.6);
+        targetCtx.lineTo(eyeX2 + 1.8, eyeY - 4);
       } else {
-        ctx.moveTo(eyeX1 - d * 1.8, eyeY - 3.2);
-        ctx.lineTo(eyeX1 + d * 2, eyeY - 2.7);
-        ctx.moveTo(eyeX2 - d * 1.5, eyeY - 2.7);
-        ctx.lineTo(eyeX2 + d * 1.6, eyeY - 3.2);
+        targetCtx.moveTo(eyeX1 - d * 1.8, eyeY - 3.2);
+        targetCtx.lineTo(eyeX1 + d * 2, eyeY - 2.7);
+        targetCtx.moveTo(eyeX2 - d * 1.5, eyeY - 2.7);
+        targetCtx.lineTo(eyeX2 + d * 1.6, eyeY - 3.2);
       }
-      ctx.stroke();
+      targetCtx.stroke();
+    }
+
+    // Kumis Naruton / Bekas luka Luffin-Yujiro
+    if (accessory === 'headband') {
+      targetCtx.strokeStyle = '#6b3e26';
+      targetCtx.lineWidth = 0.9;
+      targetCtx.beginPath();
+      targetCtx.moveTo(cx + d * 2.2, cy + 1.6);
+      targetCtx.lineTo(cx + d * 4.5, cy + 1.3);
+      targetCtx.moveTo(cx + d * 2.2, cy + 2.8);
+      targetCtx.lineTo(cx + d * 4.5, cy + 2.8);
+      targetCtx.stroke();
+    } else if (accessory === 'scar' || accessory === 'strawhat') {
+      targetCtx.strokeStyle = '#9e2a2b';
+      targetCtx.lineWidth = 1;
+      targetCtx.beginPath();
+      targetCtx.moveTo(eyeX2 - 1, eyeY + 2.5);
+      targetCtx.lineTo(eyeX2 + 1.5, eyeY + 4.2);
+      targetCtx.stroke();
     }
 
     // Jenggot / kumis untuk Boss
     if (beard) {
-      ctx.fillStyle = hairColor;
-      ctx.beginPath();
-      ctx.moveTo(cx + d * 1.5, cy + r * 0.42);
-      ctx.lineTo(cx + d * (r * 0.85), cy + r * 0.45);
-      ctx.lineTo(cx + d * (r * 0.45), cy + r * 1.05);
-      ctx.closePath();
-      ctx.fill();
+      targetCtx.fillStyle = hairColor;
+      targetCtx.beginPath();
+      targetCtx.moveTo(cx + d * 1.5, cy + r * 0.42);
+      targetCtx.lineTo(cx + d * (r * 0.85), cy + r * 0.45);
+      targetCtx.lineTo(cx + d * (r * 0.45), cy + r * 1.05);
+      targetCtx.closePath();
+      targetCtx.fill();
     }
 
     // Mulut ekspresif
     const mouthX = cx + d * (r * 0.42);
     const mouthY = cy + r * 0.42;
-    ctx.strokeStyle = '#3b1d1e';
-    ctx.lineWidth = 1.3;
+    targetCtx.strokeStyle = '#3b1d1e';
+    targetCtx.lineWidth = 1.3;
     if (mood === 'shocked') {
-      ctx.fillStyle = '#3b1d1e';
-      ctx.beginPath();
-      ctx.ellipse(mouthX, mouthY, 2.2, 2.6, 0, 0, Math.PI * 2);
-      ctx.fill();
+      targetCtx.fillStyle = '#3b1d1e';
+      targetCtx.beginPath();
+      targetCtx.ellipse(mouthX, mouthY, 2.2, 2.6, 0, 0, Math.PI * 2);
+      targetCtx.fill();
     } else if (mood === 'fierce' || mood === 'boss') {
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.moveTo(mouthX - d * 2.5, mouthY - 0.5);
-      ctx.lineTo(mouthX + d * 2.6, mouthY + 0.5);
-      ctx.lineTo(mouthX - d * 1.8, mouthY + 1.6);
-      ctx.closePath();
-      ctx.fill();
+      targetCtx.fillStyle = '#ffffff';
+      targetCtx.beginPath();
+      targetCtx.moveTo(mouthX - d * 2.5, mouthY - 0.5);
+      targetCtx.lineTo(mouthX + d * 2.6, mouthY + 0.5);
+      targetCtx.lineTo(mouthX - d * 1.8, mouthY + 1.6);
+      targetCtx.closePath();
+      targetCtx.fill();
     } else {
-      ctx.beginPath();
-      ctx.moveTo(mouthX - d * 2.2, mouthY + 0.4);
-      ctx.quadraticCurveTo(mouthX, mouthY + 1.2, mouthX + d * 2.4, mouthY - 0.6);
-      ctx.stroke();
+      targetCtx.beginPath();
+      targetCtx.moveTo(mouthX - d * 2.2, mouthY + 0.4);
+      targetCtx.quadraticCurveTo(mouthX, mouthY + 1.2, mouthX + d * 2.4, mouthY - 0.6);
+      targetCtx.stroke();
     }
 
     // Mahkota emas untuk Heavy Boss
     if (crown) {
-      ctx.fillStyle = COLORS.gold;
-      ctx.strokeStyle = '#2c1708';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(cx - 8, cy - r + 1.5);
-      ctx.lineTo(cx - 11, cy - r - 11.5);
-      ctx.lineTo(cx - 2.5, cy - r - 3.5);
-      ctx.lineTo(cx, cy - r - 13);
-      ctx.lineTo(cx + 2.5, cy - r - 3.5);
-      ctx.lineTo(cx + 11, cy - r - 11.5);
-      ctx.lineTo(cx + 8, cy - r + 1.5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      targetCtx.fillStyle = COLORS.gold;
+      targetCtx.strokeStyle = '#2c1708';
+      targetCtx.lineWidth = 1;
+      targetCtx.beginPath();
+      targetCtx.moveTo(cx - 8, cy - r + 1.5);
+      targetCtx.lineTo(cx - 11, cy - r - 11.5);
+      targetCtx.lineTo(cx - 2.5, cy - r - 3.5);
+      targetCtx.lineTo(cx, cy - r - 13);
+      targetCtx.lineTo(cx + 2.5, cy - r - 3.5);
+      targetCtx.lineTo(cx + 11, cy - r - 11.5);
+      targetCtx.lineTo(cx + 8, cy - r + 1.5);
+      targetCtx.closePath();
+      targetCtx.fill();
+      targetCtx.stroke();
     }
   }
 
-  function drawFighter(cx, fighterY) {
-    const x = cx + fighter.lungeX;
-    const y = fighterY + fighter.lungeY;
-    const d = fighter.dir;
-    const beatAngle =
-      gameState === STATE.PLAYING
-        ? currentBeat * Math.PI * 2
-        : (performance.now() * 0.001) * ((audio.bpm / 60) * Math.PI * 2);
+  function drawSkinPreview(previewCanvas, skin) {
+    const pctx = previewCanvas.getContext('2d');
+    const pw = previewCanvas.width;
+    const ph = previewCanvas.height;
+    pctx.clearRect(0, 0, pw, ph);
 
-    const bob = fighter.pose === 'idle' ? Math.sin(beatAngle) * 3.5 : 0;
-    const lean = fighter.pose === 'idle' ? Math.cos(beatAngle * 0.5) * 3 : d * 9;
+    const cx = pw * 0.5;
+    const cy = ph * 0.92;
+    pctx.save();
+    pctx.translate(cx, cy);
+    pctx.scale(1.25, 1.25);
 
-    // Bayangan lantai
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
-    ctx.beginPath();
-    ctx.ellipse(x, fighterY + 4, 24, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // Syal / jubah mini di pratinjau
+    pctx.strokeStyle = skin.scarf;
+    pctx.lineWidth = skin.accessory === 'cape' ? 12 : 7;
+    pctx.lineCap = 'round';
+    pctx.beginPath();
+    pctx.moveTo(0, -60);
+    pctx.quadraticCurveTo(-18, -50, -24, -26);
+    pctx.stroke();
 
-    // Syal merah crimson berkibar di belakang/sekitar leher
-    drawCrimsonScarf();
+    // Siluet tubuh mini
+    drawFighterBody(pctx, 0, 0, 1, 'idle', 0, skin, true);
+    pctx.restore();
+  }
 
-    ctx.save();
-    ctx.translate(x, y);
+  function drawFighterBody(targetCtx, x, y, d, pose, beatAngle, skinObj, isPreview = false) {
+    const bob = pose === 'idle' && !isPreview ? Math.sin(beatAngle) * 3.5 : 0;
+    const lean = pose === 'idle' ? (isPreview ? 2 : Math.cos(beatAngle * 0.5) * 3) : d * 9;
 
-    // Definisi pose sendi artikulasi
+    targetCtx.save();
+    targetCtx.translate(x, y);
+
     let hip = { x: 0, y: -32 + bob };
     let shoulder = { x: lean, y: -62 + bob };
     let head = { x: shoulder.x + d * 2, y: shoulder.y - 14 };
@@ -1789,7 +2455,7 @@
     let handB = { x: shoulder.x - d * 12, y: shoulder.y + 10 };
     let elbowB = { x: shoulder.x - d * 9, y: shoulder.y + 8 };
 
-    if (fighter.pose === 'jab') {
+    if (pose === 'jab') {
       shoulder = { x: d * 12, y: -60 };
       head = { x: d * 14, y: -74 };
       hip = { x: d * 2, y: -31 };
@@ -1801,7 +2467,7 @@
       handF = { x: d * 46, y: -58 };
       elbowB = { x: -d * 4, y: -50 };
       handB = { x: d * 8, y: -47 };
-    } else if (fighter.pose === 'roundhouse') {
+    } else if (pose === 'roundhouse') {
       shoulder = { x: -d * 10, y: -58 };
       head = { x: -d * 12, y: -72 };
       hip = { x: 0, y: -34 };
@@ -1813,7 +2479,7 @@
       handF = { x: -d * 10, y: -38 };
       elbowB = { x: d * 4, y: -52 };
       handB = { x: d * 12, y: -44 };
-    } else if (fighter.pose === 'uppercut') {
+    } else if (pose === 'uppercut') {
       shoulder = { x: d * 8, y: -67 };
       head = { x: d * 9, y: -81 };
       hip = { x: d * 2, y: -36 };
@@ -1825,7 +2491,7 @@
       handF = { x: d * 28, y: -90 };
       elbowB = { x: -d * 8, y: -52 };
       handB = { x: -d * 14, y: -42 };
-    } else if (fighter.pose === 'spinkick') {
+    } else if (pose === 'spinkick') {
       shoulder = { x: -d * 12, y: -66 };
       head = { x: -d * 14, y: -80 };
       hip = { x: 0, y: -42 };
@@ -1837,7 +2503,7 @@
       handF = { x: d * 24, y: -58 };
       elbowB = { x: -d * 22, y: -54 };
       handB = { x: -d * 28, y: -44 };
-    } else if (fighter.pose === 'stumble') {
+    } else if (pose === 'stumble') {
       shoulder = { x: -d * 12, y: -54 };
       head = { x: -d * 16, y: -67 };
       hip = { x: -d * 4, y: -29 };
@@ -1847,7 +2513,7 @@
       handF = { x: d * 19, y: -39 };
       elbowB = { x: -d * 22, y: -49 };
       handB = { x: -d * 28, y: -38 };
-    } else if (fighter.pose === 'ko') {
+    } else if (pose === 'ko') {
       hip = { x: -d * 10, y: -12 };
       shoulder = { x: -d * 34, y: -18 };
       head = { x: -d * 45, y: -23 };
@@ -1861,104 +2527,169 @@
       handB = { x: -d * 48, y: -3 };
     }
 
-    const pantsBack = '#191d2b';
-    const pantsFront = '#252b3d';
-    const jacketFill = '#2c2335';
-    const jacketBack = '#201927';
-    const skin = '#eab897';
-    const outline = fighter.stumbleTimer > 0 ? COLORS.crimson : 'rgba(241, 250, 238, 0.85)';
+    const outline = !isPreview && fighter.stumbleTimer > 0 ? COLORS.crimson : 'rgba(241, 250, 238, 0.85)';
 
     const drawShoe = (foot) => {
-      ctx.fillStyle = '#121016';
-      ctx.strokeStyle = COLORS.ivory;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.ellipse(foot.x + d * 2.5, foot.y - 1.5, 5.8, 3, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      targetCtx.fillStyle = skinObj.shoe;
+      targetCtx.strokeStyle = skinObj.shoeTrim;
+      targetCtx.lineWidth = 1;
+      targetCtx.beginPath();
+      targetCtx.ellipse(foot.x + d * 2.5, foot.y - 1.5, 5.8, 3, 0, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.stroke();
     };
 
     // Kaki & lengan belakang
-    drawCapsuleLimb(hip, kneeB, 9, 7.2, pantsBack, null);
-    drawCapsuleLimb(kneeB, footB, 7, 5.2, pantsBack, null);
+    drawCapsuleLimb(hip, kneeB, 9, 7.2, skinObj.pantsBack, null, targetCtx);
+    drawCapsuleLimb(kneeB, footB, 7, 5.2, skinObj.pantsBack, null, targetCtx);
     drawShoe(footB);
 
-    drawCapsuleLimb(shoulder, elbowB, 7.5, 6.2, jacketBack, null);
-    drawCapsuleLimb(elbowB, handB, 6, 4.8, jacketBack, null);
-    ctx.fillStyle = skin;
-    ctx.beginPath();
-    ctx.arc(handB.x, handB.y, 3.3, 0, Math.PI * 2);
-    ctx.fill();
+    drawCapsuleLimb(shoulder, elbowB, 7.5, 6.2, skinObj.jacketBack, null, targetCtx);
+    drawCapsuleLimb(elbowB, handB, 6, 4.8, skinObj.glove || skinObj.jacketBack, null, targetCtx);
+    targetCtx.fillStyle = skinObj.glove || skinObj.skin;
+    targetCtx.beginPath();
+    targetCtx.arc(handB.x, handB.y, 3.4, 0, Math.PI * 2);
+    targetCtx.fill();
 
-    // Torso jaket dengan kemeja gading & kerah emas
-    ctx.fillStyle = jacketFill;
-    ctx.strokeStyle = outline;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(shoulder.x - d * 9.5, shoulder.y - 1);
-    ctx.lineTo(shoulder.x + d * 10.5, shoulder.y + 2);
-    ctx.lineTo(hip.x + d * 8.5, hip.y + 4);
-    ctx.lineTo(hip.x - d * 15, hip.y + 11); // Ekor jaket berkibar
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+    // Torso baju / jaket / gi sesuai skin
+    targetCtx.fillStyle = skinObj.jacket;
+    targetCtx.strokeStyle = outline;
+    targetCtx.lineWidth = 1.4;
+    targetCtx.beginPath();
+    targetCtx.moveTo(shoulder.x - d * 9.5, shoulder.y - 1);
+    targetCtx.lineTo(shoulder.x + d * 10.5, shoulder.y + 2);
+    targetCtx.lineTo(hip.x + d * 8.5, hip.y + 4);
+    targetCtx.lineTo(hip.x - d * 14, hip.y + 10);
+    targetCtx.closePath();
+    targetCtx.fill();
+    targetCtx.stroke();
 
-    // Kemeja putih di bagian dada & trim emas di lapel
-    ctx.fillStyle = COLORS.ivory;
-    ctx.beginPath();
-    ctx.moveTo(shoulder.x + d * 2, shoulder.y + 1);
-    ctx.lineTo(shoulder.x + d * 9.5, shoulder.y + 2);
-    ctx.lineTo(hip.x + d * 6.5, hip.y + 1);
-    ctx.lineTo(hip.x + d * 2, hip.y + 1);
-    ctx.closePath();
-    ctx.fill();
+    // Kemeja / kaus dalam di bagian dada
+    targetCtx.fillStyle = skinObj.shirt;
+    targetCtx.beginPath();
+    targetCtx.moveTo(shoulder.x + d * 2, shoulder.y + 1);
+    targetCtx.lineTo(shoulder.x + d * 9.5, shoulder.y + 2);
+    targetCtx.lineTo(hip.x + d * 6.5, hip.y + 1);
+    targetCtx.lineTo(hip.x + d * 2, hip.y + 1);
+    targetCtx.closePath();
+    targetCtx.fill();
 
-    ctx.strokeStyle = COLORS.gold;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(shoulder.x + d * 2, shoulder.y + 1);
-    ctx.lineTo(hip.x + d * 2, hip.y + 2);
-    ctx.stroke();
+    // Aksen khusus pakaian masing-masing skin
+    if (skinObj.accessory === 'frogs') {
+      // Kancing simpul kungfu Tiongkok
+      targetCtx.strokeStyle = skinObj.trim;
+      targetCtx.lineWidth = 1.6;
+      for (let k = 0; k < 3; k++) {
+        const ky = shoulder.y + 7 + k * 7;
+        targetCtx.beginPath();
+        targetCtx.moveTo(shoulder.x + d * 1, ky);
+        targetCtx.lineTo(shoulder.x + d * 6.5, ky);
+        targetCtx.stroke();
+      }
+    } else if (skinObj.accessory === 'shihakusho') {
+      // Selempang diagonal Ichigou
+      targetCtx.strokeStyle = COLORS.crimson;
+      targetCtx.lineWidth = 3.2;
+      targetCtx.beginPath();
+      targetCtx.moveTo(shoulder.x - d * 5, shoulder.y + 2);
+      targetCtx.lineTo(hip.x + d * 7, hip.y + 2);
+      targetCtx.stroke();
+    } else if (skinObj.accessory === 'sash' || skinObj.accessory === 'cape' || skinObj.accessory === 'strawhat') {
+      // Sabuk pinggang Goku / Saitama / Luffy
+      targetCtx.fillStyle = skinObj.trim;
+      targetCtx.fillRect(hip.x - 9, hip.y - 3, 18, 4.5);
+      if (skinObj.accessory === 'cape') {
+        targetCtx.fillStyle = COLORS.gold;
+        targetCtx.fillRect(hip.x + d * 2 - 2.5, hip.y - 3.2, 5, 5);
+      }
+    } else {
+      // Garis lapel / dasi
+      targetCtx.strokeStyle = skinObj.trim;
+      targetCtx.lineWidth = 1.6;
+      targetCtx.beginPath();
+      targetCtx.moveTo(shoulder.x + d * 4.5, shoulder.y + 2);
+      targetCtx.lineTo(hip.x + d * 4, hip.y + 1);
+      targetCtx.stroke();
+    }
 
     // Kaki depan
-    drawCapsuleLimb(hip, kneeF, 9.5, 7.6, pantsFront, outline);
-    drawCapsuleLimb(kneeF, footF, 7.5, 5.5, pantsFront, outline);
+    drawCapsuleLimb(hip, kneeF, 9.5, 7.6, skinObj.pants, outline, targetCtx);
+    drawCapsuleLimb(kneeF, footF, 7.5, 5.5, skinObj.pants, outline, targetCtx);
     drawShoe(footF);
 
-    // Lengan depan dengan manset putih & kepalan tangan kulit hangat
-    drawCapsuleLimb(shoulder, elbowF, 7.8, 6.5, jacketFill, outline);
-    drawCapsuleLimb(elbowF, handF, 6.4, 5, jacketFill, outline);
-    ctx.fillStyle = skin;
-    ctx.strokeStyle = '#111013';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(handF.x, handF.y, 3.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    // Lengan depan
+    drawCapsuleLimb(shoulder, elbowF, 7.8, 6.5, skinObj.jacket, outline, targetCtx);
+    drawCapsuleLimb(elbowF, handF, 6.4, 5, skinObj.glove || skinObj.jacket, outline, targetCtx);
+    targetCtx.fillStyle = skinObj.glove || skinObj.skin;
+    targetCtx.strokeStyle = '#111013';
+    targetCtx.lineWidth = 1;
+    targetCtx.beginPath();
+    targetCtx.arc(handF.x, handF.y, skinObj.glove ? 4.4 : 3.8, 0, Math.PI * 2);
+    targetCtx.fill();
+    targetCtx.stroke();
 
-    // Kepala lengkap dengan wajah, rambut, dan ekspresi
+    // Kepala lengkap
     const heroMood =
-      fighter.pose === 'ko'
+      pose === 'ko'
         ? 'ko'
-        : fighter.stumbleTimer > 0
+        : !isPreview && fighter.stumbleTimer > 0
           ? 'shocked'
-          : fighter.pose !== 'idle'
+          : pose !== 'idle'
             ? 'fierce'
             : 'focus';
 
-    drawStyledHead(head.x, head.y, 9.8, d, {
-      skin,
-      hairColor: '#14121b',
-      hairHighlight: COLORS.gold,
-      hairStyle: 'pomp',
-      mood: heroMood,
-      shades: false,
-      beard: false,
-      crown: false,
-      outline
-    });
+    drawStyledHead(
+      head.x,
+      head.y,
+      9.8,
+      d,
+      {
+        skin: skinObj.skin,
+        hairColor: skinObj.hair,
+        hairHighlight: skinObj.hairHighlight,
+        hairStyle: skinObj.hairStyle,
+        mood: heroMood,
+        shades: false,
+        beard: false,
+        crown: false,
+        accessory: skinObj.accessory,
+        outline
+      },
+      targetCtx
+    );
 
-    ctx.restore();
+    targetCtx.restore();
+  }
+
+  function drawFighter(cx, fighterY) {
+    const x = cx + fighter.lungeX;
+    const y = fighterY + fighter.lungeY;
+    const d = fighter.dir;
+    const beatAngle =
+      gameState === STATE.PLAYING || gameState === STATE.PAUSED
+        ? currentBeat * Math.PI * 2
+        : (performance.now() * 0.001) * ((audio.bpm / 60) * Math.PI * 2);
+
+    // Aura kombo 10x+ di bawah kaki karakter
+    if (gameState === STATE.PLAYING && combo >= 10) {
+      const auraR = 30 + bassEnergy * 12;
+      const auraGrad = ctx.createRadialGradient(x, fighterY - 22, 6, x, fighterY - 22, auraR * 1.4);
+      auraGrad.addColorStop(0, `rgba(212, 175, 55, ${0.18 + bassEnergy * 0.16})`);
+      auraGrad.addColorStop(1, 'rgba(212, 175, 55, 0)');
+      ctx.fillStyle = auraGrad;
+      ctx.beginPath();
+      ctx.arc(x, fighterY - 22, auraR * 1.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Bayangan lantai + pantulan warna skin
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+    ctx.beginPath();
+    ctx.ellipse(x, fighterY + 4, 24, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawCrimsonScarf(ctx, activeSkin);
+    drawFighterBody(ctx, x, y, d, fighter.pose, beatAngle, activeSkin, false);
   }
 
   const GRUNT_VARIANTS = [
@@ -2071,16 +2802,31 @@
       };
     }
 
-    const stride = isFlying ? 7 : walkSin * 8;
+    const isAttacking = Boolean(enemy.isAttacking);
+    const atkT = isAttacking ? Math.min(1, (enemy.attackTimer || 0) / 0.16) : 0;
+    const stride = isFlying ? 7 : isAttacking ? 12 : walkSin * 8;
     const armSwing = isFlying ? -10 : -walkSin * 6;
-    const hip = { x: 0, y: -26 };
-    const shoulder = { x: dir * 3, y: -53 };
+    const hip = isAttacking ? { x: dir * 6 * atkT, y: -26 } : { x: 0, y: -26 };
+    const shoulder = isAttacking
+      ? { x: dir * (10 + 6 * atkT), y: -52 }
+      : { x: dir * 3, y: -53 };
 
-    // Kaki beranimasi lari/jalan
-    const footB = { x: -stride - 3, y: 0 };
-    const kneeB = { x: (-stride - 2) * 0.5 + dir * 2, y: -13 };
-    const footF = { x: stride + 4, y: 0 };
-    const kneeF = { x: (stride + 3) * 0.5 + dir * 3, y: -13 };
+    // Kaki beranimasi lari/jalan atau kuda-kuda serang saat KO
+    let footB = { x: -stride - 3, y: 0 };
+    let kneeB = { x: (-stride - 2) * 0.5 + dir * 2, y: -13 };
+    let footF = { x: stride + 4, y: 0 };
+    let kneeF = { x: (stride + 3) * 0.5 + dir * 3, y: -13 };
+    if (isAttacking && enemy.attackPose === 'kick') {
+      footB = { x: -dir * 10, y: 0 };
+      kneeB = { x: -dir * 4, y: -14 };
+      kneeF = { x: dir * 20, y: -38 };
+      footF = { x: dir * (38 + 6 * atkT), y: -44 };
+    } else if (isAttacking) {
+      footB = { x: -dir * 16, y: 0 };
+      kneeB = { x: -dir * 8, y: -14 };
+      footF = { x: dir * 18, y: 0 };
+      kneeF = { x: dir * 14, y: -15 };
+    }
 
     drawCapsuleLimb(hip, kneeB, 7.8, 6.2, outfit.pants, '#111013');
     drawCapsuleLimb(kneeB, footB, 6.2, 4.8, outfit.pants, '#111013');
@@ -2090,15 +2836,18 @@
     ctx.fill();
 
     // Lengan belakang
-    const elbowB = { x: shoulder.x - dir * 8, y: shoulder.y + 9 + armSwing * 0.4 };
-    const handB = { x: shoulder.x - dir * 13, y: shoulder.y + 16 + armSwing * 0.7 };
+    const elbowB = isAttacking
+      ? { x: shoulder.x - dir * 10, y: shoulder.y + 8 }
+      : { x: shoulder.x - dir * 8, y: shoulder.y + 9 + armSwing * 0.4 };
+    const handB = isAttacking
+      ? { x: shoulder.x - dir * 16, y: shoulder.y + 12 }
+      : { x: shoulder.x - dir * 13, y: shoulder.y + 16 + armSwing * 0.7 };
     drawCapsuleLimb(shoulder, elbowB, 6.6, 5.4, outfit.coat, '#111013');
     drawCapsuleLimb(elbowB, handB, 5.4, 4.4, outfit.coat, '#111013');
 
     // Torso & pakaian
     const widthTop = enemy.tier === 'heavy' ? 14.5 : enemy.tier === 'brawler' ? 12.2 : 9.5;
     if (enemy.tier === 'heavy') {
-      // Ekor mantel panjang Heavy Boss berkibar
       ctx.fillStyle = '#8b1220';
       ctx.beginPath();
       ctx.moveTo(-widthTop * 0.78, -24);
@@ -2115,8 +2864,8 @@
     ctx.beginPath();
     ctx.moveTo(shoulder.x - widthTop, shoulder.y - 2);
     ctx.lineTo(shoulder.x + widthTop, shoulder.y - 2);
-    ctx.lineTo(widthTop * 0.76, -24);
-    ctx.lineTo(-widthTop * 0.76, -24);
+    ctx.lineTo(hip.x + widthTop * 0.76, -24);
+    ctx.lineTo(hip.x - widthTop * 0.76, -24);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -2126,8 +2875,8 @@
     ctx.beginPath();
     ctx.moveTo(shoulder.x + dir * 1, shoulder.y - 1);
     ctx.lineTo(shoulder.x + dir * 7.5, shoulder.y - 1);
-    ctx.lineTo(dir * 5.5, -26);
-    ctx.lineTo(dir * 0.5, -26);
+    ctx.lineTo(hip.x + dir * 5.5, -26);
+    ctx.lineTo(hip.x + dir * 0.5, -26);
     ctx.closePath();
     ctx.fill();
 
@@ -2148,9 +2897,15 @@
     ctx.ellipse(footF.x + dir * 2, footF.y - 1, 5, 2.6, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Lengan depan siap pukul
-    const elbowF = { x: shoulder.x + dir * (widthTop - 1), y: shoulder.y + 8 - armSwing * 0.3 };
-    const handF = { x: shoulder.x + dir * (widthTop + 9), y: shoulder.y + 4 - armSwing * 0.5 };
+    // Lengan depan siap pukul atau menghantam hero
+    let elbowF = { x: shoulder.x + dir * (widthTop - 1), y: shoulder.y + 8 - armSwing * 0.3 };
+    let handF = { x: shoulder.x + dir * (widthTop + 9), y: shoulder.y + 4 - armSwing * 0.5 };
+    if (isAttacking && enemy.attackPose !== 'kick') {
+      const punchReach = enemy.attackPose === 'smash' ? 32 : 28;
+      const punchY = enemy.attackPose === 'smash' ? -4 : 0;
+      elbowF = { x: shoulder.x + dir * 16, y: shoulder.y + punchY };
+      handF = { x: shoulder.x + dir * (16 + punchReach * atkT), y: shoulder.y + punchY };
+    }
     drawCapsuleLimb(shoulder, elbowF, 7, 5.6, outfit.coat, '#111013');
     drawCapsuleLimb(elbowF, handF, 5.8, 4.6, outfit.coat, '#111013');
 
@@ -2158,7 +2913,7 @@
     ctx.strokeStyle = '#111013';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.arc(handF.x, handF.y, enemy.tier === 'brawler' ? 4.2 : 3.4, 0, Math.PI * 2);
+    ctx.arc(handF.x, handF.y, enemy.tier === 'brawler' ? 4.4 : 3.6, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
@@ -2166,7 +2921,7 @@
     drawStyledHead(shoulder.x + dir * 1.5, shoulder.y - 12, 8.8, dir, headCfg);
 
     // Indikator titik HP (2 titik Brawler, 3 titik Heavy)
-    if (enemy.maxHp > 1 && !isFlying) {
+    if (enemy.maxHp > 1 && !isFlying && !isAttacking) {
       const pipCount = enemy.maxHp;
       const gap = 10;
       const startX = -((pipCount - 1) * gap) * 0.5;
@@ -2225,17 +2980,27 @@
       ctx.globalAlpha = Math.max(0, p.life);
       if (p.kind === 'ring') {
         ctx.strokeStyle = p.color;
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
         ctx.stroke();
       } else {
         const angle = Math.atan2(p.vy, p.vx);
+        const tailX = p.x - Math.cos(angle) * p.len;
+        const tailY = p.y - Math.sin(angle) * p.len;
         ctx.strokeStyle = p.color;
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x - Math.cos(angle) * p.len, p.y - Math.sin(angle) * p.len);
+        ctx.lineTo(tailX, tailY);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - Math.cos(angle) * (p.len * 0.55), p.y - Math.sin(angle) * (p.len * 0.55));
         ctx.stroke();
       }
       ctx.restore();
@@ -2277,10 +3042,16 @@
     drawBackgroundCombo(cx);
     drawBeatRings(cx, fighterY, strikeDist);
 
-    // Gambar musuh aktif berdasarkan posisi sinkron audio
+    // Gambar musuh aktif berdasarkan posisi sinkron audio atau posisi serangan KO
     for (const enemy of enemies) {
-      const b = getEnemyBeatsFromRing(enemy, currentBeat);
-      const ex = cx + enemy.side * (strikeDist + (b / travelBeats) * edgeDist);
+      let ex;
+      if (enemy.isAttacking) {
+        const atkSlide = Math.min(1, (enemy.attackTimer || 0) / 0.14);
+        ex = cx + enemy.side * (strikeDist * 0.45 * (1 - atkSlide * 0.35));
+      } else {
+        const b = getEnemyBeatsFromRing(enemy, currentBeat);
+        ex = cx + enemy.side * (strikeDist + (b / travelBeats) * edgeDist);
+      }
       drawEnemyEntity(ex, fighterY, enemy, 0, 1);
     }
 
@@ -2292,6 +3063,13 @@
     drawFighter(cx, fighterY);
     drawSmears();
     drawParticlesAndCallouts();
+
+    // Vignette sinematik halus agar aksi tengah lebih menonjol
+    const vig = ctx.createRadialGradient(cx, H * 0.5, W * 0.25, cx, H * 0.5, Math.max(W, H) * 0.78);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(1, 'rgba(6, 5, 8, 0.42)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
 
     if (redFlashAlpha > 0) {
       ctx.fillStyle = `rgba(230, 57, 70, ${redFlashAlpha * 0.42})`;
@@ -2319,6 +3097,15 @@
 
   // Kontrol sentuh/pointer zona kiri & kanan tanpa tombol virtual
   stageEl.addEventListener('pointerdown', (e) => {
+    if (modalSkins.classList.contains('is-active')) {
+      if (!e.target.closest('.modal-card')) closeSkinsModal();
+      return;
+    }
+    if (modalSettings.classList.contains('is-active')) {
+      if (!e.target.closest('.modal-card')) closeSettingsModal();
+      return;
+    }
+
     if (e.target.closest('button, label, input, [data-stop-start="true"]')) {
       return;
     }
@@ -2336,9 +3123,31 @@
     }
   });
 
-  // Kontrol keyboard Desktop/Laptop (ArrowLeft / A, ArrowRight / D)
+  // Kontrol keyboard Desktop/Laptop (ArrowLeft / A, ArrowRight / D, Escape / P)
   window.addEventListener('keydown', (e) => {
     if (e.repeat) return;
+
+    if (e.code === 'Escape' || e.code === 'KeyP') {
+      if (modalSkins.classList.contains('is-active')) {
+        e.preventDefault();
+        closeSkinsModal();
+        return;
+      }
+      if (modalSettings.classList.contains('is-active')) {
+        e.preventDefault();
+        closeSettingsModal();
+        return;
+      }
+      if (gameState === STATE.PLAYING) {
+        e.preventDefault();
+        openSettingsModal(true);
+        return;
+      }
+    }
+
+    if (modalSkins.classList.contains('is-active') || modalSettings.classList.contains('is-active')) {
+      return;
+    }
 
     if (gameState === STATE.TITLE && (e.code === 'Space' || e.code === 'Enter')) {
       e.preventDefault();
@@ -2346,7 +3155,7 @@
       return;
     }
 
-    if (gameState === STATE.ENDED && (e.code === 'Space' || e.code === 'Enter')) {
+    if (gameState === STATE.ENDED && screenEnd.classList.contains('is-active') && (e.code === 'Space' || e.code === 'Enter')) {
       e.preventDefault();
       startGame();
       return;
@@ -2363,39 +3172,119 @@
     }
   });
 
-  // Audio Controls di Title Screen
+  // Audio Controls di Title Screen & Settings Modal
   audioUploadInput.addEventListener('change', (e) => {
     const file = e.target.files && e.target.files[0];
     if (file) {
+      if (gameState === STATE.PAUSED) trackChangedWhilePaused = true;
       audio.loadUserFile(file);
     }
   });
 
-  btnTapTempo.addEventListener('click', (e) => {
+  const handleTapTempoClick = (e) => {
     e.stopPropagation();
     const res = audio.registerTapTempo();
     btnTapTempo.classList.remove('is-pulsing');
     void btnTapTempo.offsetWidth;
     btnTapTempo.classList.add('is-pulsing');
     window.setTimeout(() => btnTapTempo.classList.remove('is-pulsing'), 140);
-    btnTapTempo.textContent = res.taps >= 4 ? `TAP: ${res.bpm}` : `TAP (${res.taps}/4)`;
-  });
+    const label = res.taps >= 4 ? `TAP: ${res.bpm}` : `TAP (${res.taps}/4)`;
+    btnTapTempo.textContent = label;
+    btnSettingsTap.textContent = label;
+  };
 
-  btnAutoBpm.addEventListener('click', (e) => {
+  const handleAutoBpmClick = (e) => {
     e.stopPropagation();
     const enabled = audio.toggleAutoBpm();
     btnTapTempo.textContent = 'TAP TEMPO';
+    btnSettingsTap.textContent = 'TAP TEMPO';
     showToast(enabled ? 'AUTO BPM DIAKTIFKAN' : 'MODE BPM MANUAL');
-  });
+  };
 
-  btnCycleTrack.addEventListener('click', (e) => {
+  const handleCycleTrackClick = (e) => {
     e.stopPropagation();
+    if (gameState === STATE.PAUSED) trackChangedWhilePaused = true;
     audio.cycleTrack();
-  });
+  };
+
+  btnTapTempo.addEventListener('click', handleTapTempoClick);
+  btnSettingsTap.addEventListener('click', handleTapTempoClick);
+
+  btnAutoBpm.addEventListener('click', handleAutoBpmClick);
+  btnSettingsAuto.addEventListener('click', handleAutoBpmClick);
+
+  btnCycleTrack.addEventListener('click', handleCycleTrackClick);
+  btnSettingsTrack.addEventListener('click', handleCycleTrackClick);
 
   btnCycleStage.addEventListener('click', (e) => {
     e.stopPropagation();
     cycleStage();
+  });
+
+  // Koleksi Skin & Coin Events
+  btnOpenSkins.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openSkinsModal();
+  });
+
+  btnEndSkins.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openSkinsModal();
+  });
+
+  btnCloseSkins.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeSkinsModal();
+  });
+
+  // HUD & Pause / Settings Events
+  btnPause.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openSettingsModal(true);
+  });
+
+  btnSettings.addEventListener('click', (e) => {
+    e.stopPropagation();
+    openSettingsModal(false);
+  });
+
+  btnCloseSettings.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeSettingsModal();
+  });
+
+  btnCloseSettingsX.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeSettingsModal();
+  });
+
+  btnResumeGame.addEventListener('click', (e) => {
+    e.stopPropagation();
+    closeSettingsModal();
+  });
+
+  btnPauseRetry.addEventListener('click', (e) => {
+    e.stopPropagation();
+    startGame();
+  });
+
+  btnPauseMain.addEventListener('click', (e) => {
+    e.stopPropagation();
+    returnToTitle();
+  });
+
+  rangeMusicVol.addEventListener('input', () => {
+    audio.ensureContext();
+    const val = parseInt(rangeMusicVol.value, 10) / 100;
+    audio.setMusicVolume(val);
+    valMusicVol.textContent = `${rangeMusicVol.value}%`;
+  });
+
+  rangeSfxVol.addEventListener('input', () => {
+    audio.ensureContext();
+    const val = parseInt(rangeSfxVol.value, 10) / 100;
+    audio.setSfxVolume(val);
+    valSfxVol.textContent = `${rangeSfxVol.value}%`;
   });
 
   // HUD Buttons
@@ -2475,7 +3364,10 @@
   createGrainPattern();
   resizeCanvas();
   initStageSystem();
+  initEconomyAndSkins();
   initChallengeUI();
+  syncHudMode();
+  syncSettingsUI();
   syncMuteIcon();
   syncFullscreenIcon();
   audio.initCatalog();

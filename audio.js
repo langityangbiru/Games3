@@ -37,7 +37,10 @@
       this.bpm = SYNTH_TRACK.bpm;
       this.autoBpm = true;
       this.muted = false;
+      this.musicVolume = this._loadNumber('alunan_terakhir_music_vol', 0.85);
+      this.sfxVolume = this._loadNumber('alunan_terakhir_sfx_vol', 0.95);
       this.isPlaying = false;
+      this.isPaused = false;
       this.hasEnded = false;
 
       this.userObjectUrl = null;
@@ -50,10 +53,12 @@
 
       // Procedural Disco Synth scheduler state
       this.synthStartTime = 0;
+      this.synthPausedElapsed = 0;
       this.nextStepTime = 0;
       this.currentStep = 0; // 16th-note step index (4 steps per beat)
       this.schedulerId = null;
       this.noiseBuffer = null;
+      this.punchShaper = null;
 
       // Real-time smoothed energy
       this.smoothedBass = 0;
@@ -63,6 +68,22 @@
       this.onNotice = null;
 
       this._bindAudioElementEvents();
+    }
+
+    _loadNumber(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        const val = raw !== null ? parseFloat(raw) : NaN;
+        return Number.isFinite(val) ? Math.max(0, Math.min(1, val)) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    _saveNumber(key, val) {
+      try {
+        localStorage.setItem(key, String(val));
+      } catch (_) {}
     }
 
     _bindAudioElementEvents() {
@@ -163,7 +184,9 @@
         this.musicGain = this.ctx.createGain();
         this.sfxGain = this.ctx.createGain();
         this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = this.muted ? 0 : 0.9;
+        this.musicGain.gain.value = this.musicVolume;
+        this.sfxGain.gain.value = this.sfxVolume;
+        this.masterGain.gain.value = this.muted ? 0 : 0.92;
 
         this.musicGain.connect(this.analyser);
         this.analyser.connect(this.masterGain);
@@ -171,6 +194,8 @@
         this.masterGain.connect(this.ctx.destination);
 
         this.noiseBuffer = this._createNoiseBuffer(0.6);
+        this.punchShaper = this._createPunchShaper(2.6);
+        this.punchShaper.connect(this.sfxGain);
       }
 
       if (this.ctx.state === 'suspended') {
@@ -185,6 +210,18 @@
           // Abaikan jika browser membatasi source node ganda
         }
       }
+    }
+
+    _createPunchShaper(drive) {
+      const curve = new Float32Array(256);
+      for (let i = 0; i < 256; i++) {
+        const x = (i * 2) / 256 - 1;
+        curve[i] = Math.tanh(x * drive);
+      }
+      const shaper = this.ctx.createWaveShaper();
+      shaper.curve = curve;
+      shaper.oversample = '2x';
+      return shaper;
     }
 
     _createNoiseBuffer(seconds) {
@@ -332,9 +369,25 @@
     toggleMute() {
       this.muted = !this.muted;
       if (this.masterGain && this.ctx) {
-        this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.9, this.ctx.currentTime, 0.015);
+        this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.92, this.ctx.currentTime, 0.015);
       }
       return this.muted;
+    }
+
+    setMusicVolume(val) {
+      this.musicVolume = Math.max(0, Math.min(1, val));
+      this._saveNumber('alunan_terakhir_music_vol', this.musicVolume);
+      if (this.musicGain && this.ctx) {
+        this.musicGain.gain.setTargetAtTime(this.musicVolume, this.ctx.currentTime, 0.02);
+      }
+    }
+
+    setSfxVolume(val) {
+      this.sfxVolume = Math.max(0, Math.min(1, val));
+      this._saveNumber('alunan_terakhir_sfx_vol', this.sfxVolume);
+      if (this.sfxGain && this.ctx) {
+        this.sfxGain.gain.setTargetAtTime(this.sfxVolume, this.ctx.currentTime, 0.02);
+      }
     }
 
     getBeatDuration() {
@@ -350,9 +403,12 @@
     }
 
     getSongTime() {
-      if (!this.isPlaying && !this.hasEnded) return 0;
+      if (!this.isPlaying && !this.hasEnded && !this.isPaused) return 0;
       if (this.mode === 'file') {
         return this.audioEl.currentTime || 0;
+      }
+      if (this.isPaused) {
+        return Math.min(this.synthPausedElapsed, this.getDuration());
       }
       if (!this.ctx) return 0;
       const elapsed = Math.max(0, this.ctx.currentTime - this.synthStartTime);
@@ -363,6 +419,8 @@
       this.ensureContext();
       this.stop();
       this.hasEnded = false;
+      this.isPaused = false;
+      this.synthPausedElapsed = 0;
 
       if (this.mode === 'file') {
         try {
@@ -377,6 +435,42 @@
       }
 
       this._startSynth();
+    }
+
+    pause() {
+      if (!this.isPlaying || this.isPaused) return;
+      this.isPaused = true;
+      this.isPlaying = false;
+      if (this.mode === 'file') {
+        if (!this.audioEl.paused) {
+          this.audioEl.pause();
+        }
+      } else if (this.ctx) {
+        this.synthPausedElapsed = Math.max(0, this.ctx.currentTime - this.synthStartTime);
+        this._clearScheduler();
+      }
+    }
+
+    async resume() {
+      if (!this.isPaused) return;
+      this.ensureContext();
+      this.isPaused = false;
+      this.isPlaying = true;
+
+      if (this.mode === 'file') {
+        try {
+          await this.audioEl.play();
+        } catch (_) {}
+      } else if (this.ctx) {
+        const stepDur = this.getBeatDuration() / 4;
+        this.synthStartTime = this.ctx.currentTime - this.synthPausedElapsed;
+        this.currentStep = Math.max(0, Math.ceil(this.synthPausedElapsed / stepDur));
+        this.nextStepTime = this.synthStartTime + this.currentStep * stepDur;
+        this._clearScheduler();
+        this.schedulerId = window.setInterval(() => {
+          this._scheduleSynthSteps();
+        }, 25);
+      }
     }
 
     _startSynth() {
@@ -588,32 +682,58 @@
       const now = this.ctx.currentTime;
 
       if (type === 'hit' || type === 'heavyHit') {
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(type === 'heavyHit' ? 210 : 280, now);
-        osc.frequency.exponentialRampToValueAtTime(48, now + 0.09);
-        gain.gain.setValueAtTime(type === 'heavyHit' ? 0.45 : 0.34, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-        osc.connect(gain);
-        gain.connect(this.sfxGain);
-        osc.start(now);
-        osc.stop(now + 0.12);
+        const isHeavy = type === 'heavyHit';
 
+        // 1. Sub-body thump ("BUK" berat dan padat)
+        const subOsc = this.ctx.createOscillator();
+        const subGain = this.ctx.createGain();
+        subOsc.type = 'sine';
+        subOsc.frequency.setValueAtTime(isHeavy ? 185 : 165, now);
+        subOsc.frequency.exponentialRampToValueAtTime(isHeavy ? 34 : 42, now + (isHeavy ? 0.115 : 0.09));
+        subGain.gain.setValueAtTime(isHeavy ? 0.78 : 0.62, now);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + (isHeavy ? 0.13 : 0.1));
+        subOsc.connect(subGain);
+        if (this.punchShaper) {
+          subGain.connect(this.punchShaper);
+        } else {
+          subGain.connect(this.sfxGain);
+        }
+        subOsc.start(now);
+        subOsc.stop(now + 0.14);
+
+        // 2. Woody mid-punch body ("k" renyah di awal)
+        const midOsc = this.ctx.createOscillator();
+        const midGain = this.ctx.createGain();
+        midOsc.type = 'triangle';
+        midOsc.frequency.setValueAtTime(isHeavy ? 290 : 340, now);
+        midOsc.frequency.exponentialRampToValueAtTime(68, now + 0.055);
+        midGain.gain.setValueAtTime(isHeavy ? 0.44 : 0.36, now);
+        midGain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        midOsc.connect(midGain);
+        midGain.connect(this.sfxGain);
+        midOsc.start(now);
+        midOsc.stop(now + 0.07);
+
+        // 3. Tight transient crack (noise bandpass agar terasa renyah)
         if (this.noiseBuffer) {
           const snap = this.ctx.createBufferSource();
           snap.buffer = this.noiseBuffer;
-          const f = this.ctx.createBiquadFilter();
-          f.type = 'bandpass';
-          f.frequency.setValueAtTime(2400, now);
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(isHeavy ? 1100 : 1350, now);
+          bp.Q.value = 1.05;
+          const lp = this.ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(3200, now);
           const g = this.ctx.createGain();
-          g.gain.setValueAtTime(0.28, now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
-          snap.connect(f);
-          f.connect(g);
+          g.gain.setValueAtTime(isHeavy ? 0.48 : 0.4, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
+          snap.connect(bp);
+          bp.connect(lp);
+          lp.connect(g);
           g.connect(this.sfxGain);
           snap.start(now);
-          snap.stop(now + 0.06);
+          snap.stop(now + 0.055);
         }
       } else if (type === 'armorBreak') {
         const osc = this.ctx.createOscillator();
@@ -621,12 +741,15 @@
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(520, now);
         osc.frequency.exponentialRampToValueAtTime(140, now + 0.14);
-        gain.gain.setValueAtTime(0.24, now);
+        gain.gain.setValueAtTime(0.26, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
         osc.connect(gain);
         gain.connect(this.sfxGain);
         osc.start(now);
         osc.stop(now + 0.16);
+
+        // Tambah suara pukul renyah tipis saat guard pecah
+        this.playSfx('hit');
       } else if (type === 'whiff') {
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
@@ -640,22 +763,56 @@
         osc.start(now);
         osc.stop(now + 0.14);
       } else if (type === 'ko') {
+        // Pukulan musuh + dentuman KO berat
+        this.playSfx('heavyHit');
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(160, now);
-        osc.frequency.exponentialRampToValueAtTime(34, now + 0.42);
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(32, now + 0.44);
         gain.gain.setValueAtTime(0.42, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
         osc.connect(gain);
         gain.connect(this.sfxGain);
         osc.start(now);
-        osc.stop(now + 0.46);
+        osc.stop(now + 0.48);
+      } else if (type === 'coin') {
+        const notes = [987.77, 1318.51];
+        notes.forEach((freq, idx) => {
+          const t = now + idx * 0.055;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.18, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+          osc.connect(g);
+          g.connect(this.sfxGain);
+          osc.start(t);
+          osc.stop(t + 0.15);
+        });
+      } else if (type === 'unlock') {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const t = now + idx * 0.06;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          g.gain.setValueAtTime(0.2, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+          osc.connect(g);
+          g.connect(this.sfxGain);
+          osc.start(t);
+          osc.stop(t + 0.2);
+        });
       }
     }
 
     stop() {
       this.isPlaying = false;
+      this.isPaused = false;
+      this.synthPausedElapsed = 0;
       this._clearScheduler();
       if (!this.audioEl.paused) {
         this.audioEl.pause();

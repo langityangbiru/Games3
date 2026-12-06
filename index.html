@@ -37,6 +37,20 @@
           </div>
 
           <div class="hud-controls">
+            <button id="btn-pause" class="icon-btn is-hidden" type="button" aria-label="Jeda" title="Jeda">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="9" y1="5" x2="9" y2="19"></line>
+                <line x1="15" y1="5" x2="15" y2="19"></line>
+              </svg>
+            </button>
+
+            <button id="btn-settings" class="icon-btn" type="button" aria-label="Pengaturan" title="Pengaturan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+            </button>
+
             <button id="btn-mute" class="icon-btn" type="button" aria-label="Bisu atau Nyalakan Suara" title="Suara">
               <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -116,6 +130,18 @@
             <span class="stage-btn-label">LATAR ARENA</span>
             <span id="stage-name-readout" class="stage-btn-value">KLUB VINIL NOIR</span>
           </button>
+
+          <button id="btn-open-skins" class="btn-stage btn-skin-bar" type="button">
+            <span class="coin-pill">
+              <svg class="coin-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="12" cy="12" r="9"></circle>
+                <circle cx="12" cy="12" r="4.5"></circle>
+              </svg>
+              <strong id="title-coin-count">0</strong>
+              <span>KOIN</span>
+            </span>
+            <span id="title-skin-readout" class="stage-btn-value">SKIN: PENARI NOIR</span>
+          </button>
         </div>
 
         <div class="title-bottom">
@@ -151,8 +177,95 @@
 
         <div class="end-actions">
           <button id="btn-retry" class="btn-primary" type="button">COBA LAGI</button>
-          <button id="btn-share" class="btn-secondary" type="button">TANTANG TEMAN</button>
+          <div class="end-secondary-row">
+            <button id="btn-share" class="btn-secondary" type="button">TANTANG TEMAN</button>
+            <button id="btn-end-skins" class="btn-secondary" type="button">KOLEKSI SKIN</button>
+          </div>
           <button id="btn-back-title" class="btn-ghost" type="button">LAYAR UTAMA</button>
+        </div>
+      </section>
+
+      <!-- Skin Collection Modal -->
+      <section id="modal-skins" class="modal-overlay" aria-label="Koleksi Skin">
+        <div class="modal-card modal-skins-card" data-stop-start="true">
+          <div class="modal-header">
+            <div>
+              <p class="modal-kicker">GAYA PETARUNG</p>
+              <h2 class="modal-title">KOLEKSI SKIN</h2>
+            </div>
+            <div class="modal-coin-badge">
+              <svg class="coin-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <circle cx="12" cy="12" r="9"></circle>
+                <circle cx="12" cy="12" r="4.5"></circle>
+              </svg>
+              <strong id="modal-coin-count">0</strong>
+              <span>KOIN</span>
+            </div>
+          </div>
+
+          <p class="modal-hint">Brawler (2x hit) = +1 Koin // Heavy Boss (3x hit) = +2 Koin</p>
+
+          <div id="skin-grid" class="skin-grid"></div>
+
+          <button id="btn-close-skins" class="btn-primary btn-modal-close" type="button">TUTUP</button>
+        </div>
+      </section>
+
+      <!-- Settings & Pause Modal -->
+      <section id="modal-settings" class="modal-overlay" aria-label="Pengaturan dan Jeda">
+        <div class="modal-card modal-settings-card" data-stop-start="true">
+          <div class="modal-header">
+            <div>
+              <p id="settings-kicker" class="modal-kicker">AUDIO & MUSIK</p>
+              <h2 id="settings-title" class="modal-title">PENGATURAN</h2>
+            </div>
+            <button id="btn-close-settings-x" class="icon-btn" type="button" aria-label="Tutup Pengaturan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
+
+          <div class="settings-section">
+            <p class="settings-section-title">AUDIO SETTING</p>
+            <label class="slider-row">
+              <span class="slider-label">VOLUME MUSIK</span>
+              <span id="val-music-vol" class="slider-val">85%</span>
+              <input id="range-music-vol" class="range-input" type="range" min="0" max="100" value="85">
+            </label>
+            <label class="slider-row">
+              <span class="slider-label">VOLUME PUKULAN (SFX)</span>
+              <span id="val-sfx-vol" class="slider-val">95%</span>
+              <input id="range-sfx-vol" class="range-input" type="range" min="0" max="100" value="95">
+            </label>
+          </div>
+
+          <div class="settings-section">
+            <p class="settings-section-title">MUSIK & TEMPO</p>
+            <div class="track-status-row">
+              <span id="settings-track-name" class="track-name">SYNTH DISKO NOIR</span>
+              <span id="settings-bpm-readout" class="bpm-badge">120 BPM</span>
+            </div>
+            <div class="settings-music-actions">
+              <label for="audio-upload" class="btn-editorial">PILIH LAGU DARI PERANGKAT</label>
+              <div class="tempo-actions-row">
+                <button id="btn-settings-tap" class="btn-subtle" type="button">TAP TEMPO</button>
+                <button id="btn-settings-auto" class="btn-subtle is-armed" type="button">AUTO BPM: AKTIF</button>
+                <button id="btn-settings-track" class="btn-subtle" type="button">GANTI TRACK</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="pause-nav-actions" class="settings-nav-actions is-hidden">
+            <button id="btn-resume-game" class="btn-primary" type="button">LANJUTKAN</button>
+            <div class="end-secondary-row">
+              <button id="btn-pause-retry" class="btn-secondary" type="button">ULANGI RONDE</button>
+              <button id="btn-pause-main" class="btn-secondary" type="button">MAIN MENU</button>
+            </div>
+          </div>
+
+          <button id="btn-close-settings" class="btn-primary btn-modal-close" type="button">TUTUP</button>
         </div>
       </section>
 
